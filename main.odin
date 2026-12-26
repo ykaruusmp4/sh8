@@ -28,9 +28,9 @@ main :: proc() {
 	defer free(fs)
 	InitFS(fs)
 
+	scn: Scn
 	shell: Shell
-	InitShell(&shell, &term, fs)
-
+	InitShell(&shell, &term, fs, &scn)
 
 	fmt.printfln("grid: %d x %d", ScreenSize / GlyphWidth, ScreenSize / GlyphHeight)
 
@@ -41,17 +41,24 @@ main :: proc() {
 			case .QUIT:
 				return
 			case .TEXT_INPUT:
-				ShellPutText(&shell, string(event.text.text))
+				if scn.active {
+					ScnPutText(&scn, string(event.text.text))
+				} else {
+					ShellPutText(&shell, string(event.text.text))
+				}
 			case .KEY_DOWN:
-				switch event.key.key {
-				case sdl.K_RETURN, sdl.K_KP_ENTER:
-					ShellEnter(&shell)
-				case sdl.K_BACKSPACE:
-					ShellBackspace(&shell)
+				if scn.active {
+					ScnKeyDown(&scn, event.key.key)
+				} else {
+					switch event.key.key {
+					case sdl.K_RETURN, sdl.K_KP_ENTER:
+						ShellEnter(&shell)
+					case sdl.K_BACKSPACE:
+						ShellBackspace(&shell)
+					}
 				}
 			}
 		}
-
 		if term.dirty {
 			display := term.cells
 			display[term.cursorY * GridCols + term.cursorX] = PackCell('_', term.fg, term.bg)

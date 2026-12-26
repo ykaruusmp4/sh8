@@ -8,13 +8,15 @@ ShConVersion :: "1.8.2"
 Shell :: struct {
 	term:    ^Terminal,
 	fs:      ^VirtualFS,
+	scn:     ^Scn,
 	promptX: int,
 	promptY: int,
 }
 
-InitShell :: proc(s: ^Shell, term: ^Terminal, fs: ^VirtualFS) {
+InitShell :: proc(s: ^Shell, term: ^Terminal, fs: ^VirtualFS, scn: ^Scn) {
 	s.term = term
 	s.fs = fs
+	s.scn = scn
 	PrintBanner(s)
 	PrintPrompt(s)
 }
@@ -58,6 +60,9 @@ ShellEnter :: proc(s: ^Shell) {
 	if len(cmd) > 0 {
 		ExecuteCommand(s, cmd)
 	}
+	if !s.scn.active {
+		PrintPrompt(s)
+	}
 	PrintPrompt(s)
 }
 
@@ -87,7 +92,10 @@ ExecuteCommand :: proc(s: ^Shell, line: string) {
 		if count == 0 {
 			PutString(s.term, "(dark_gray):(empty)\n")
 		}
-	case "edit", "runsh", "cat", "rm":
+	case "edit":
+		target := len(parts) > 1 ? parts[1] : "main.wgsl"
+		OpenScn(s.scn, s.term, s.fs, target)
+	case "runsh", "cat", "rm":
 		PutString(s.term, "(orange):this is a WIP\n")
 	case:
 		PutString(s.term, "(yellow):unknown command: (white):")
