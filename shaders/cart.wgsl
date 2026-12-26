@@ -15,6 +15,8 @@ const PAL = array<vec3f, 16>(
     vec3f(0.455,0.725,0.969), vec3f(0.737,0.576,0.953), vec3f(0.961,0.569,0.769), vec3f(0.969,0.745,0.616));
 const BAYER = array<f32, 16>(0.,8.,2.,10., 12.,4.,14.,6., 3.,11.,1.,9., 15.,7.,13.,5.);
 
+// cosine measured in turns: 1.0 is a full circle
+fn wave(x: f32) -> f32 { return cos(x * 6.28318); }
 fn cls(c: u32) { col = c; }
 fn pset(x: i32, y: i32, c: u32) {
     if (px.x == x && px.y == y) { col = c; }

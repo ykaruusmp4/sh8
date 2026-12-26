@@ -28,7 +28,7 @@ OnScope :: proc "c" (
 CreateDemo :: proc(gpu: ^Gpu, source: string) -> (demo: Renderer, message: string, ok: bool) {
 	wgpu.DevicePushErrorScope(gpu.device, .Validation)
 
-	code := strings.concatenate({Prelude, ExpandStrings(source)}, context.temp_allocator)
+	code := strings.concatenate({Prelude, ExpandStrings(ExpandSugar(source))}, context.temp_allocator)
 	module := wgpu.DeviceCreateShaderModule(
 		gpu.device,
 		&{nextInChain = &wgpu.ShaderSourceWGSL{sType = .ShaderSourceWGSL, code = code}},

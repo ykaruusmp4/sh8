@@ -5,12 +5,12 @@ import "../term"
 WordColor :: proc(word: string) -> term.Color {
 	switch word {
 	case "fn", "var", "let", "const", "struct", "return", "true", "false",
-	     "if", "else", "for", "while", "loop", "switch", "case", "default", "break", "continue":
+	     "if", "else", "for", "while", "loop", "switch", "case", "default", "break", "continue", "in", "draw":
 		return .Pink
 	case "bool", "i32", "u32", "f32", "array", "Str", "vec2f", "vec3f", "vec4f",
 	     "vec2i", "vec3i", "vec4i", "vec2u", "vec3u", "vec4u", "mat2x2f", "mat3x3f":
 		return .Blue
-	case "cls", "pset", "rectfill", "circfill", "chr", "bigchr", "heart", "text", "rgb":
+	case "cls", "pset", "rectfill", "circfill", "chr", "bigchr", "heart", "text", "rgb", "wave":
 		return .Green
 	case "abs", "all", "any", "atan2", "ceil", "clamp", "cos", "distance", "dot", "floor",
 	     "fract", "length", "max", "min", "mix", "normalize", "pow", "round", "select",
