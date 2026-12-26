@@ -2,22 +2,22 @@
 @group(0) @binding(1) var<storage, read> cells: array<u32, 1536>;
 
 const PALETTE = array<vec3f, 16>(
-    vec3f(0.000, 0.000, 0.000), // 0: black
-    vec3f(0.114, 0.169, 0.325), // 1: dark_blue
-    vec3f(0.494, 0.145, 0.325), // 2: dark_purple
-    vec3f(0.000, 0.529, 0.318), // 3: dark_green
-    vec3f(0.671, 0.322, 0.212), // 4: brown
-    vec3f(0.373, 0.341, 0.310), // 5: dark_gray
-    vec3f(0.761, 0.765, 0.780), // 6: light_gray
-    vec3f(1.000, 0.945, 0.910), // 7: white
-    vec3f(1.000, 0.000, 0.302), // 8: red
-    vec3f(1.000, 0.639, 0.000), // 9: orange
-    vec3f(1.000, 0.925, 0.153), // 10: yellow
-    vec3f(0.000, 0.894, 0.212), // 11: green
-    vec3f(0.161, 0.678, 1.000), // 12: blue
-    vec3f(0.514, 0.463, 0.612), // 13: indigo
-    vec3f(1.000, 0.467, 0.659), // 14: pink
-    vec3f(1.000, 0.800, 0.667), // 15: peach
+    vec3f(0.071, 0.071, 0.082), // 0: black       (#121215 - fundo carvão suave)
+    vec3f(0.118, 0.133, 0.188), // 1: dark_blue   (#1e2230 - ótimo pra barra de status/bg)
+    vec3f(0.247, 0.165, 0.278), // 2: dark_purple (#3f2a47)
+    vec3f(0.145, 0.251, 0.204), // 3: dark_green  (#254034)
+    vec3f(0.451, 0.278, 0.196), // 4: brown       (#734732)
+    vec3f(0.322, 0.333, 0.380), // 5: dark_gray   (#525561 - comentários/hints)
+    vec3f(0.651, 0.675, 0.745), // 6: light_gray  (#a6acbe - texto secundário)
+    vec3f(0.922, 0.910, 0.878), // 7: white       (#ebe8e0 - texto principal sem cansar vista)
+    vec3f(0.953, 0.365, 0.424), // 8: red         (#f35d6c)
+    vec3f(0.961, 0.584, 0.314), // 9: orange      (#f59550)
+    vec3f(0.965, 0.808, 0.416), // 10: yellow     (#f6ce6a)
+    vec3f(0.557, 0.835, 0.525), // 11: green      (#8ed586)
+    vec3f(0.455, 0.725, 0.969), // 12: blue       (#74b9f7)
+    vec3f(0.737, 0.576, 0.953), // 13: indigo     (#bc93f3)
+    vec3f(0.961, 0.569, 0.769), // 14: pink       (#f591c4)
+    vec3f(0.969, 0.745, 0.616), // 15: peach      (#f7be9d)
 );
 
 @vertex
