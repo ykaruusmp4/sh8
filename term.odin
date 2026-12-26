@@ -2,16 +2,43 @@ package main
 
 import "core:mem"
 
+Color :: enum u8 {
+	Black      = 0,
+	DarkBlue   = 1,
+	DarkPurple = 2,
+	DarkGreen  = 3,
+	Brown      = 4,
+	DarkGray   = 5,
+	LightGray  = 6,
+	White      = 7,
+	Red        = 8,
+	Orange     = 9,
+	Yellow     = 10,
+	Green      = 11,
+	Blue       = 12,
+	Indigo     = 13,
+	Pink       = 14,
+	Peach      = 15,
+}
+
+PackCell :: proc(ch: byte, fg: Color = .White, bg: Color = .Black) -> u32 {
+	return u32(ch & 0x7F) | (u32(fg) << 8) | (u32(bg) << 12)
+}
+
 Terminal :: struct {
 	cells:   [GridSize]u32,
 	lineLen: [GridRows]int,
 	cursorX: int,
 	cursorY: int,
+	fg:      Color,
+	bg:      Color,
 	dirty:   bool,
 }
 
 InitTerminal :: proc(t: ^Terminal) {
-	for &c in t.cells do c = ' '
+	t.fg = .White
+	t.bg = .Black
+	for &c in t.cells do c = PackCell(' ')
 	t.lineLen = {}
 	t.cursorX = 0
 	t.cursorY = 0
@@ -23,7 +50,7 @@ ScrollUp :: proc(t: ^Terminal) {
 	mem.copy(&t.lineLen[0], &t.lineLen[1], (GridRows - 1) * size_of(int))
 	lastRowStart := (GridRows - 1) * GridCols
 	for x in 0 ..< GridCols {
-		t.cells[lastRowStart + x] = ' '
+		t.cells[lastRowStart + x] = PackCell(' ')
 	}
 	t.lineLen[GridRows - 1] = 0
 	t.cursorY = GridRows - 1
@@ -46,7 +73,7 @@ PutChar :: proc(t: ^Terminal, ch: byte) {
 	}
 	if ch < 32 || ch > 126 do return
 
-	t.cells[t.cursorY * GridCols + t.cursorX] = u32(ch)
+	t.cells[t.cursorY * GridCols + t.cursorX] = PackCell(ch, t.fg, t.bg)
 	t.cursorX += 1
 	if t.cursorX > t.lineLen[t.cursorY] {
 		t.lineLen[t.cursorY] = t.cursorX
@@ -66,15 +93,14 @@ PutString :: proc(t: ^Terminal, s: string) {
 Backspace :: proc(t: ^Terminal) {
 	if t.cursorX > 0 {
 		t.cursorX -= 1
-		t.cells[t.cursorY * GridCols + t.cursorX] = ' '
+		t.cells[t.cursorY * GridCols + t.cursorX] = PackCell(' ')
 		t.lineLen[t.cursorY] = t.cursorX
 	} else if t.cursorY > 0 {
 		t.cursorY -= 1
 		t.cursorX = t.lineLen[t.cursorY]
-		// Se a linha anterior estava cheia (48 chars), apaga o último caractere pra voltar nela
 		if t.cursorX == GridCols {
 			t.cursorX -= 1
-			t.cells[t.cursorY * GridCols + t.cursorX] = ' '
+			t.cells[t.cursorY * GridCols + t.cursorX] = PackCell(' ')
 			t.lineLen[t.cursorY] = t.cursorX
 		}
 	} else {

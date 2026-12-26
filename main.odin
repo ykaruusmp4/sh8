@@ -47,7 +47,7 @@ main :: proc() {
 
 		if term.dirty {
 			display := term.cells
-			display[term.cursorY * GridCols + term.cursorX] = '_'
+			display[term.cursorY * GridCols + term.cursorX] = PackCell('_', term.fg, term.bg)
 			UploadCells(&gpu, &renderer, &display)
 			term.dirty = false
 		}
