@@ -1,5 +1,6 @@
 package main
 
+import "term"
 import "gfx"
 import "font"
 import "vfs"
@@ -22,10 +23,10 @@ main :: proc() {
 
 	gpu: gfx.Gpu
 	gfx.InitGpu(&gpu, window, WindowSize)
-	renderer := gfx.CreateRenderer(&gpu, GridSize)
+	renderer := gfx.CreateRenderer(&gpu, term.GridSize)
 
-	term: Terminal
-	InitTerminal(&term)
+	terminal: term.Terminal
+	term.InitTerminal(&terminal)
 
 	fs := new(vfs.VirtualFS)
 	defer free(fs)
@@ -33,7 +34,7 @@ main :: proc() {
 
 	scn: Scn
 	shell: Shell
-	InitShell(&shell, &term, fs, &scn)
+	InitShell(&shell, &terminal, fs, &scn)
 
 	fmt.printfln("grid: %d x %d", ScreenSize / font.GlyphWidth, ScreenSize / font.GlyphHeight)
 
@@ -66,17 +67,17 @@ main :: proc() {
 				}
 			}
 		}
-		if term.dirty {
-			display := term.cells
-			idx := term.cursorY * GridCols + term.cursorX
+		if terminal.dirty {
+			display := terminal.cells
+			idx := terminal.cursorY * term.GridCols + terminal.cursorX
 			if scn.active {
 				ch := byte(display[idx] & 0x7F)
-				display[idx] = PackCell(ch, .Black, .Yellow)
+				display[idx] = term.PackCell(ch, .Black, .Yellow)
 			} else {
-				display[idx] = PackCell('_', term.fg, term.bg)
+				display[idx] = term.PackCell('_', terminal.fg, terminal.bg)
 			}
 			gfx.UploadCells(&gpu, &renderer, display[:])
-			term.dirty = false
+			terminal.dirty = false
 		}
 
 		gfx.DrawFrame(&gpu, &renderer)

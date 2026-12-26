@@ -1,5 +1,6 @@
 package main
 
+import "term"
 import "vfs"
 import "core:fmt"
 import "core:strconv"
@@ -15,7 +16,7 @@ ScnMode :: enum {
 
 Scn :: struct {
 	active:   bool,
-	term:     ^Terminal,
+	terminal:     ^term.Terminal,
 	fs:       ^vfs.VirtualFS,
 	fileName: [vfs.MaxFileName]byte,
 	nameLen:  int,
@@ -29,9 +30,9 @@ Scn :: struct {
 	pendingG: bool,
 }
 
-OpenScn :: proc(ed: ^Scn, term: ^Terminal, fs: ^vfs.VirtualFS, name: string) {
+OpenScn :: proc(ed: ^Scn, terminal: ^term.Terminal, fs: ^vfs.VirtualFS, name: string) {
 	ed.active = true
-	ed.term = term
+	ed.terminal = terminal
 	ed.fs = fs
 	ed.nameLen = min(len(name), vfs.MaxFileName)
 	copy(ed.fileName[:], name[:ed.nameLen])
@@ -202,7 +203,7 @@ ScnKeyDown :: proc(ed: ^Scn, key: sdl.Keycode) {
 			}
 			if cmd == "q" || cmd == "wq" {
 				ed.active = false
-				InitTerminal(ed.term)
+				term.InitTerminal(ed.terminal)
 				return
 			}
 			if lineNum, ok := strconv.parse_int(cmd); ok && lineNum > 0 {
@@ -289,7 +290,7 @@ ScnPutText :: proc(ed: ^Scn, text: string) {
 }
 
 RenderScn :: proc(ed: ^Scn) {
-	viewRows := GridRows - 1
+	viewRows := term.GridRows - 1
 
 	curRow, curCol := 0, 0
 	cursorVisRow, cursorVisCol := 0, 0
@@ -304,7 +305,7 @@ RenderScn :: proc(ed: ^Scn) {
 			curCol = 0
 		} else {
 			curCol += 1
-			if curCol >= GridCols {
+			if curCol >= term.GridCols {
 				curRow += 1
 				curCol = 0
 			}
@@ -314,8 +315,8 @@ RenderScn :: proc(ed: ^Scn) {
 	if cursorVisRow < ed.scrollY do ed.scrollY = cursorVisRow
 	if cursorVisRow >= ed.scrollY + viewRows do ed.scrollY = cursorVisRow - viewRows + 1
 
-	for &c in ed.term.cells do c = PackCell(' ')
-	ed.term.lineLen = {}
+	for &c in ed.terminal.cells do c = term.PackCell(' ')
+	ed.terminal.lineLen = {}
 
 	curRow, curCol = 0, 0
 	for i := 0; i < ed.bufLen; i += 1 {
@@ -327,44 +328,44 @@ RenderScn :: proc(ed: ^Scn) {
 		}
 		screenY := curRow - ed.scrollY
 		if screenY >= 0 && screenY < viewRows {
-			ed.term.cells[screenY * GridCols + curCol] = PackCell(ch, .White, .Black)
+			ed.terminal.cells[screenY * term.GridCols + curCol] = term.PackCell(ch, .White, .Black)
 		}
 		curCol += 1
-		if curCol >= GridCols {
+		if curCol >= term.GridCols {
 			curRow += 1
 			curCol = 0
 		}
 	}
 
-	statusY := GridRows - 1
-	for x in 0 ..< GridCols {
-		ed.term.cells[statusY * GridCols + x] = PackCell(' ', .White, .DarkBlue)
+	statusY := term.GridRows - 1
+	for x in 0 ..< term.GridCols {
+		ed.terminal.cells[statusY * term.GridCols + x] = term.PackCell(' ', .White, .DarkBlue)
 	}
 
-	ed.term.cursorX = 0
-	ed.term.cursorY = statusY
-	ed.term.fg = .White
-	ed.term.bg = .DarkBlue
+	ed.terminal.cursorX = 0
+	ed.terminal.cursorY = statusY
+	ed.terminal.fg = .White
+	ed.terminal.bg = .DarkBlue
 
 	_, logicalRow := ScnCursorCoords(ed)
 	logicalCol := 0
 	for i := ed.cursor - 1; i >= 0 && ed.buf[i] != '\n'; i -= 1 do logicalCol += 1
 
 	if ed.mode == .Command {
-		PutChar(ed.term, ':')
-		PutString(ed.term, string(ed.cmdBuf[:ed.cmdLen]))
+		term.PutChar(ed.terminal, ':')
+		term.PutString(ed.terminal, string(ed.cmdBuf[:ed.cmdLen]))
 	} else {
 		if ed.mode == .Insert {
-			PutString(ed.term, "(black/green): INSERT (white/dark_blue): ")
+			term.PutString(ed.terminal, "(black/green): INSERT (white/dark_blue): ")
 		} else {
-			PutString(ed.term, "(black/yellow): NORMAL (white/dark_blue): ")
+			term.PutString(ed.terminal, "(black/yellow): NORMAL (white/dark_blue): ")
 		}
-		PutString(ed.term, string(ed.fileName[:ed.nameLen]))
-		PutString(ed.term, fmt.tprintf(" %d:%d", logicalRow + 1, logicalCol + 1))
-		ed.term.cursorX = cursorVisCol
-		ed.term.cursorY = clamp(cursorVisRow - ed.scrollY, 0, viewRows - 1)
-		ed.term.fg = .Yellow
-		ed.term.bg = .Black
+		term.PutString(ed.terminal, string(ed.fileName[:ed.nameLen]))
+		term.PutString(ed.terminal, fmt.tprintf(" %d:%d", logicalRow + 1, logicalCol + 1))
+		ed.terminal.cursorX = cursorVisCol
+		ed.terminal.cursorY = clamp(cursorVisRow - ed.scrollY, 0, viewRows - 1)
+		ed.terminal.fg = .Yellow
+		ed.terminal.bg = .Black
 	}
-	ed.term.dirty = true
+	ed.terminal.dirty = true
 }

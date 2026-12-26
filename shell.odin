@@ -1,5 +1,6 @@
 package main
 
+import "term"
 import "vfs"
 import "core:fmt"
 import "core:strings"
@@ -7,15 +8,15 @@ import "core:strings"
 ShConVersion :: "1.8.2"
 
 Shell :: struct {
-	term:    ^Terminal,
+	terminal:    ^term.Terminal,
 	fs:      ^vfs.VirtualFS,
 	scn:     ^Scn,
 	promptX: int,
 	promptY: int,
 }
 
-InitShell :: proc(s: ^Shell, term: ^Terminal, fs: ^vfs.VirtualFS, scn: ^Scn) {
-	s.term = term
+InitShell :: proc(s: ^Shell, terminal: ^term.Terminal, fs: ^vfs.VirtualFS, scn: ^Scn) {
+	s.terminal = terminal
 	s.fs = fs
 	s.scn = scn
 	PrintBanner(s)
@@ -23,40 +24,40 @@ InitShell :: proc(s: ^Shell, term: ^Terminal, fs: ^vfs.VirtualFS, scn: ^Scn) {
 }
 
 PrintBanner :: proc(s: ^Shell) {
-	PutString(s.term, "(red):shcon (white):v" + ShConVersion + "\n")
-	PutString(s.term, "(light_gray):shader fantasy console\n")
-	PutString(s.term, "(dark_gray):type 'help' for commands\n\n")
+	term.PutString(s.terminal, "(red):shcon (white):v" + ShConVersion + "\n")
+	term.PutString(s.terminal, "(light_gray):shader fantasy console\n")
+	term.PutString(s.terminal, "(dark_gray):type 'help' for commands\n\n")
 }
 
 PrintPrompt :: proc(s: ^Shell) {
-	PutString(s.term, "(green):> (white):")
-	s.promptX = s.term.cursorX
-	s.promptY = s.term.cursorY
+	term.PutString(s.terminal, "(green):> (white):")
+	s.promptX = s.terminal.cursorX
+	s.promptY = s.terminal.cursorY
 }
 
 ShellPutText :: proc(s: ^Shell, text: string) {
-	PutString(s.term, text)
+	term.PutString(s.terminal, text)
 }
 
 ShellBackspace :: proc(s: ^Shell) {
-	if s.term.cursorY < s.promptY do return
-	if s.term.cursorY == s.promptY && s.term.cursorX <= s.promptX do return
-	Backspace(s.term)
+	if s.terminal.cursorY < s.promptY do return
+	if s.terminal.cursorY == s.promptY && s.terminal.cursorX <= s.promptX do return
+	term.Backspace(s.terminal)
 }
 
 ShellEnter :: proc(s: ^Shell) {
 	buf: [512]byte
 	n := 0
-	for y := s.promptY; y <= s.term.cursorY; y += 1 {
+	for y := s.promptY; y <= s.terminal.cursorY; y += 1 {
 		startX := y == s.promptY ? s.promptX : 0
-		endX := y == s.term.cursorY ? s.term.cursorX : s.term.lineLen[y]
+		endX := y == s.terminal.cursorY ? s.terminal.cursorX : s.terminal.lineLen[y]
 		for x := startX; x < endX && n < len(buf); x += 1 {
-			buf[n] = byte(s.term.cells[y * GridCols + x] & 0x7F)
+			buf[n] = byte(s.terminal.cells[y * term.GridCols + x] & 0x7F)
 			n += 1
 		}
 	}
 
-	NewLine(s.term)
+	term.NewLine(s.terminal)
 	cmd := strings.trim_space(string(buf[:n]))
 	if len(cmd) > 0 {
 		ExecuteCommand(s, cmd)
@@ -72,34 +73,34 @@ ExecuteCommand :: proc(s: ^Shell, line: string) {
 
 	switch parts[0] {
 	case "help":
-		PutString(s.term, "(blue):commands:\n")
-		PutString(s.term, "(white):  help   (dark_gray):- show this list\n")
-		PutString(s.term, "(white):  clear  (dark_gray):- clear screen\n")
-		PutString(s.term, "(white):  ls     (dark_gray):- list files\n")
-		PutString(s.term, "(white):  edit   (dark_gray):- open shader editor\n")
-		PutString(s.term, "(white):  runsh  (dark_gray):- run wgsl shader\n")
+		term.PutString(s.terminal, "(blue):commands:\n")
+		term.PutString(s.terminal, "(white):  help   (dark_gray):- show this list\n")
+		term.PutString(s.terminal, "(white):  clear  (dark_gray):- clear screen\n")
+		term.PutString(s.terminal, "(white):  ls     (dark_gray):- list files\n")
+		term.PutString(s.terminal, "(white):  edit   (dark_gray):- open shader editor\n")
+		term.PutString(s.terminal, "(white):  runsh  (dark_gray):- run wgsl shader\n")
 	case "clear":
-		InitTerminal(s.term)
+		term.InitTerminal(s.terminal)
 	case "ls":
 		count := 0
 		for &f in s.fs.files {
 			if !f.used do continue
 			count += 1
-			PutString(s.term, "(peach):")
-			PutString(s.term, vfs.FileName(&f))
-			PutString(s.term, fmt.tprintf(" (dark_gray):(%dB)\n", f.size))
+			term.PutString(s.terminal, "(peach):")
+			term.PutString(s.terminal, vfs.FileName(&f))
+			term.PutString(s.terminal, fmt.tprintf(" (dark_gray):(%dB)\n", f.size))
 		}
 		if count == 0 {
-			PutString(s.term, "(dark_gray):(empty)\n")
+			term.PutString(s.terminal, "(dark_gray):(empty)\n")
 		}
 	case "edit":
 		target := len(parts) > 1 ? parts[1] : "main.wgsl"
-		OpenScn(s.scn, s.term, s.fs, target)
+		OpenScn(s.scn, s.terminal, s.fs, target)
 	case "runsh", "cat", "rm":
-		PutString(s.term, "(orange):this is a WIP\n")
+		term.PutString(s.terminal, "(orange):this is a WIP\n")
 	case:
-		PutString(s.term, "(yellow):unknown command: (white):")
-		PutString(s.term, parts[0])
-		PutChar(s.term, '\n')
+		term.PutString(s.terminal, "(yellow):unknown command: (white):")
+		term.PutString(s.terminal, parts[0])
+		term.PutChar(s.terminal, '\n')
 	}
 }
