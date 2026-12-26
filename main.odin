@@ -23,7 +23,7 @@ main :: proc() {
 
 	term: Terminal
 	InitTerminal(&term)
-	PutString(&term, "hello\n")
+	PutString(&term, "(red):texto(yellow):colorido(green):foda\n(white):")
 
 	fmt.printfln("grid: %d x %d", ScreenSize / GlyphWidth, ScreenSize / GlyphHeight)
 
