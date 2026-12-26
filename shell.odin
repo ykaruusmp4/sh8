@@ -6,10 +6,10 @@ import "core:strings"
 ShConVersion :: "1.8.2"
 
 Shell :: struct {
-	term:     ^Terminal,
-	fs:       ^VirtualFS,
-	input:    [256]byte,
-	inputLen: int,
+	term:    ^Terminal,
+	fs:      ^VirtualFS,
+	promptX: int,
+	promptY: int,
 }
 
 InitShell :: proc(s: ^Shell, term: ^Terminal, fs: ^VirtualFS) {
@@ -27,30 +27,34 @@ PrintBanner :: proc(s: ^Shell) {
 
 PrintPrompt :: proc(s: ^Shell) {
 	PutString(s.term, "(green):> (white):")
+	s.promptX = s.term.cursorX
+	s.promptY = s.term.cursorY
 }
 
 ShellPutText :: proc(s: ^Shell, text: string) {
-	for i in 0 ..< len(text) {
-		ch := text[i]
-		if ch < 32 || ch > 126 do continue
-		if s.inputLen < len(s.input) {
-			s.input[s.inputLen] = ch
-			s.inputLen += 1
-			PutChar(s.term, ch)
-		}
-	}
+	PutString(s.term, text)
 }
 
 ShellBackspace :: proc(s: ^Shell) {
-	if s.inputLen <= 0 do return
-	s.inputLen -= 1
+	if s.term.cursorY < s.promptY do return
+	if s.term.cursorY == s.promptY && s.term.cursorX <= s.promptX do return
 	Backspace(s.term)
 }
 
 ShellEnter :: proc(s: ^Shell) {
+	buf: [512]byte
+	n := 0
+	for y := s.promptY; y <= s.term.cursorY; y += 1 {
+		startX := y == s.promptY ? s.promptX : 0
+		endX := y == s.term.cursorY ? s.term.cursorX : s.term.lineLen[y]
+		for x := startX; x < endX && n < len(buf); x += 1 {
+			buf[n] = byte(s.term.cells[y * GridCols + x] & 0x7F)
+			n += 1
+		}
+	}
+
 	NewLine(s.term)
-	cmd := strings.trim_space(string(s.input[:s.inputLen]))
-	s.inputLen = 0
+	cmd := strings.trim_space(string(buf[:n]))
 	if len(cmd) > 0 {
 		ExecuteCommand(s, cmd)
 	}
