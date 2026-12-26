@@ -7,13 +7,14 @@ GridRows :: 32
 GridSize :: GridCols * GridRows
 
 Terminal :: struct {
-	cells:   [GridSize]u32,
-	lineLen: [GridRows]int,
-	cursorX: int,
-	cursorY: int,
-	fg:      Color,
-	bg:      Color,
-	dirty:   bool,
+	cells:    [GridSize]u32,
+	lineLen:  [GridRows]int,
+	cursorX:  int,
+	cursorY:  int,
+	fg:       Color,
+	bg:       Color,
+	dirty:    bool,
+	scrolled: int,
 }
 
 InitTerminal :: proc(t: ^Terminal) {
@@ -33,6 +34,7 @@ ScrollUp :: proc(t: ^Terminal) {
 	t.lineLen[GridRows - 1] = 0
 	t.cursorY = GridRows - 1
 	t.dirty = true
+	t.scrolled += 1
 }
 
 NewLine :: proc(t: ^Terminal) {

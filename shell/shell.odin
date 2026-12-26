@@ -8,11 +8,16 @@ import "core:strings"
 ShConVersion :: "1.8.2"
 
 Shell :: struct {
-	screen:  ^term.Terminal,
-	fs:      ^vfs.VirtualFS,
-	editor:  ^scn.Scn,
-	promptX: int,
-	promptY: int,
+	screen:       ^term.Terminal,
+	fs:           ^vfs.VirtualFS,
+	editor:       ^scn.Scn,
+	promptX:      int,
+	promptY:      int,
+	promptScroll: int,
+}
+
+PromptRow :: proc(s: ^Shell) -> int {
+	return s.promptY - (s.screen.scrolled - s.promptScroll)
 }
 
 InitShell :: proc(s: ^Shell, screen: ^term.Terminal, fs: ^vfs.VirtualFS, editor: ^scn.Scn) {
@@ -33,6 +38,7 @@ PrintPrompt :: proc(s: ^Shell) {
 	term.PutString(s.screen, "(green):> (white):")
 	s.promptX = s.screen.cursorX
 	s.promptY = s.screen.cursorY
+	s.promptScroll = s.screen.scrolled
 }
 
 ShellPutText :: proc(s: ^Shell, text: string) {
@@ -41,17 +47,19 @@ ShellPutText :: proc(s: ^Shell, text: string) {
 
 ShellBackspace :: proc(s: ^Shell) {
 	t := s.screen
-	if t.cursorY < s.promptY do return
-	if t.cursorY == s.promptY && t.cursorX <= s.promptX do return
+	row := PromptRow(s)
+	if t.cursorY < row do return
+	if t.cursorY == row && t.cursorX <= s.promptX do return
 	term.Backspace(t)
 }
 
 ShellEnter :: proc(s: ^Shell) {
 	t := s.screen
+	row := PromptRow(s)
 	buf: [512]byte
 	n := 0
-	for y := s.promptY; y <= t.cursorY; y += 1 {
-		startX := y == s.promptY ? s.promptX : 0
+	for y := max(row, 0); y <= t.cursorY; y += 1 {
+		startX := y == row ? s.promptX : 0
 		endX := y == t.cursorY ? t.cursorX : t.lineLen[y]
 		for x := startX; x < endX && n < len(buf); x += 1 {
 			buf[n] = byte(t.cells[y * term.GridCols + x] & 0x7F)
