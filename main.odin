@@ -8,8 +8,8 @@ import "term"
 import sdl "vendor:sdl3"
 import "vfs"
 
-WindowWidth :: 1024
-WindowHeight :: 768
+WindowWidth :: 1152
+WindowHeight :: 864
 
 App :: struct {
 	gpu:        gfx.Gpu,

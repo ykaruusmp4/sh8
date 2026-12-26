@@ -3,7 +3,7 @@ package term
 import "core:mem"
 
 GridCols :: 64
-GridRows :: 32
+GridRows :: 36
 GridSize :: GridCols * GridRows
 
 Terminal :: struct {

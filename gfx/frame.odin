@@ -2,9 +2,9 @@ package gfx
 
 import "vendor:wgpu"
 
-ScreenWidth :: 256
-ScreenHeight :: 192
-MaxScale :: 4
+ScreenWidth :: 384
+ScreenHeight :: 288
+MaxScale :: 3
 
 Resize :: proc(gpu: ^Gpu, width, height: u32) {
 	gpu.surfaceConfig.width = width

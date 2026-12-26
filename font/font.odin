@@ -1,22 +1,14 @@
 package font
 
-GlyphWidth :: 4
-GlyphHeight :: 6
+GlyphWidth :: 6
+GlyphHeight :: 8
 GlyphCount :: 128
 
-FontData := #load("../assets/yk_4x6.bin")
+FontData := #load("../assets/codeyk.bin")
 
-PackFont :: proc() -> (glyphs: [GlyphCount]u32) {
-	assert(len(FontData) == GlyphCount * GlyphHeight, "yk_4x6.bin should be 768 bytes")
-	for code in 0 ..< GlyphCount {
-		for y in 0 ..< GlyphHeight {
-			row := FontData[code * GlyphHeight + y]
-			for x in 0 ..< GlyphWidth {
-				if (row >> uint(7 - x)) & 1 == 1 {
-					glyphs[code] |= 1 << uint(y * GlyphWidth + x)
-				}
-			}
-		}
-	}
+// 2 words per glyph, 4 rows each, one byte per row (msb = leftmost pixel)
+PackFont :: proc() -> (glyphs: [GlyphCount * 2]u32) {
+	assert(len(FontData) == GlyphCount * GlyphHeight, "codeyk.bin should be 1024 bytes")
+	for row, i in FontData do glyphs[i / 4] |= u32(row) << uint((i % 4) * 8)
 	return
 }

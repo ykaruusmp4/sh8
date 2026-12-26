@@ -1,6 +1,6 @@
 struct Uniforms { time: f32, size: f32, pad: vec2f }
 @group(0) @binding(0) var<uniform> u: Uniforms;
-@group(0) @binding(1) var<storage, read> font: array<u32, 128>;
+@group(0) @binding(1) var<storage, read> font: array<u32, 256>;
 
 struct Str { ch: array<u32, 48>, len: u32 }
 
@@ -28,18 +28,17 @@ fn circfill(x: i32, y: i32, r: i32, c: u32) {
     let d = px - vec2i(x, y);
     if (d.x * d.x + d.y * d.y <= r * r) { col = c; }
 }
-fn chr(code: u32, x: i32, y: i32, c: u32) {
-    let l = px - vec2i(x, y);
-    if (l.x < 0 || l.y < 0 || l.x > 3 || l.y > 5) { return; }
-    if (((font[code & 127u] >> u32(l.y * 4 + l.x)) & 1u) == 1u) { col = c; }
+// l = pixel inside the 6x8 glyph
+fn glyph(code: u32, l: vec2i) -> bool {
+    if (l.x > 5 || l.y > 7) { return false; }
+    let row = font[(code & 127u) * 2u + u32(l.y) / 4u] >> (u32(l.y) % 4u * 8u);
+    return ((row >> u32(7 - l.x)) & 1u) == 1u;
 }
 fn bigchr(code: u32, x: i32, y: i32, s: i32, c: u32) {
     let d = px - vec2i(x, y);
-    if (d.x < 0 || d.y < 0) { return; }
-    let l = d / s;
-    if (l.x > 3 || l.y > 5) { return; }
-    if (((font[code & 127u] >> u32(l.y * 4 + l.x)) & 1u) == 1u) { col = c; }
+    if (d.x >= 0 && d.y >= 0 && glyph(code, d / s)) { col = c; }
 }
+fn chr(code: u32, x: i32, y: i32, c: u32) { bigchr(code, x, y, 1, c); }
 fn heart(x: i32, y: i32, c: u32) {
     var rows = array<u32, 6>(0x36u, 0x7Fu, 0x7Fu, 0x3Eu, 0x1Cu, 0x08u);
     let l = px - vec2i(x, y);
@@ -47,9 +46,9 @@ fn heart(x: i32, y: i32, c: u32) {
     if (((rows[l.y] >> u32(l.x)) & 1u) == 1u) { col = c; }
 }
 fn text(s: Str, x: i32, y: i32, c: u32) {
-    if (px.y < y || px.y > y + 5) { return; }
+    if (px.y < y || px.y > y + 7) { return; }
     var v = s;
-    for (var i = 0u; i < v.len; i++) { chr(v.ch[i], x + i32(i) * 4, y, c); }
+    for (var i = 0u; i < v.len; i++) { chr(v.ch[i], x + i32(i) * 6, y, c); }
 }
 
 fn rgb(color: vec3f) -> u32 {
@@ -67,7 +66,7 @@ struct VsOut { @builtin(position) pos: vec4f, @location(0) screen: vec2f }
 @vertex
 fn vsMain(@builtin(vertex_index) i: u32) -> VsOut {
     let uv = vec2f(f32((i << 1u) & 2u), f32(i & 2u));
-    let screen = vec2f(uv.x, 1.0 - uv.y) * vec2f(256.0, 192.0);
+    let screen = vec2f(uv.x, 1.0 - uv.y) * vec2f(384.0, 288.0);
     return VsOut(vec4f(uv * 2.0 - 1.0, 0.0, 1.0), screen);
 }
 

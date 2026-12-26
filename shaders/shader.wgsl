@@ -1,5 +1,5 @@
-@group(0) @binding(0) var<storage, read> font: array<u32, 128>;
-@group(0) @binding(1) var<storage, read> cells: array<u32, 2048>;
+@group(0) @binding(0) var<storage, read> font: array<u32, 256>;
+@group(0) @binding(1) var<storage, read> cells: array<u32, 2304>;
 
 const PALETTE = array<vec3f, 16>(
     vec3f(0.071, 0.071, 0.082), // 0: black       (#121215 - fundo carvão suave)
@@ -25,21 +25,22 @@ struct VsOut { @builtin(position) pos: vec4f, @location(0) screen: vec2f }
 @vertex
 fn vsMain(@builtin(vertex_index) i: u32) -> VsOut {
     let uv = vec2f(f32((i << 1u) & 2u), f32(i & 2u));
-    let screen = vec2f(uv.x, 1.0 - uv.y) * vec2f(256.0, 192.0);
+    let screen = vec2f(uv.x, 1.0 - uv.y) * vec2f(384.0, 288.0);
     return VsOut(vec4f(uv * 2.0 - 1.0, 0.0, 1.0), screen);
 }
 
 @fragment
 fn fsMain(v: VsOut) -> @location(0) vec4f {
     let pixel = vec2u(v.screen);
-    let glyphSize = vec2u(4u, 6u);
+    let glyphSize = vec2u(6u, 8u);
     let cell = pixel / glyphSize;
     let local = pixel % glyphSize;
     let raw = cells[cell.y * 64u + cell.x];
     let code = raw & 0x7Fu;
     let fg = (raw >> 8u) & 0xFu;
     let bg = (raw >> 12u) & 0xFu;
-    let isOn = (font[code] >> (local.y * 4u + local.x)) & 1u;
+    let row = font[code * 2u + local.y / 4u] >> (local.y % 4u * 8u);
+    let isOn = (row >> (7u - local.x)) & 1u;
     let color = select(PALETTE[bg], PALETTE[fg], isOn == 1u);
     return vec4f(color, 1.0);
 }
