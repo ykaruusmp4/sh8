@@ -1,5 +1,6 @@
 package main
 
+import "shell"
 import "scn"
 import "term"
 import "gfx"
@@ -34,8 +35,8 @@ main :: proc() {
 	vfs.InitFS(fs)
 
 	editor: scn.Scn
-	shell: Shell
-	InitShell(&shell, &terminal, fs, &editor)
+	sh: shell.Shell
+	shell.InitShell(&sh, &terminal, fs, &editor)
 
 	fmt.printfln("grid: %d x %d", ScreenSize / font.GlyphWidth, ScreenSize / font.GlyphHeight)
 
@@ -49,21 +50,21 @@ main :: proc() {
 				if editor.active {
 					scn.ScnPutText(&editor, string(event.text.text))
 				} else {
-					ShellPutText(&shell, string(event.text.text))
+					shell.ShellPutText(&sh, string(event.text.text))
 				}
 			case .KEY_DOWN:
 				if editor.active {
 					wasActive := editor.active
 					scn.ScnKeyDown(&editor, event.key.key)
 					if wasActive && !editor.active {
-						PrintPrompt(&shell)
+						shell.PrintPrompt(&sh)
 					}
 				} else {
 					switch event.key.key {
 					case sdl.K_RETURN, sdl.K_KP_ENTER:
-						ShellEnter(&shell)
+						shell.ShellEnter(&sh)
 					case sdl.K_BACKSPACE:
-						ShellBackspace(&shell)
+						shell.ShellBackspace(&sh)
 					}
 				}
 			}
