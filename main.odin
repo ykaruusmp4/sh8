@@ -19,10 +19,9 @@ main :: proc() {
 	InitGpu(&gpu, window)
 	renderer := CreateRenderer(&gpu)
 
-	cells: [GridSize]u32
-	for &c in cells do c = ' '
-	for ch, i in "hello" do cells[i] = u32(ch)
-	UploadCells(&gpu, &renderer, &cells)
+	term: Terminal
+	InitTerminal(&term)
+	PutString(&term, "hello\n")
 
 	fmt.printfln("grid: %d x %d", ScreenSize / GlyphWidth, ScreenSize / GlyphHeight)
 
@@ -31,6 +30,14 @@ main :: proc() {
 		for sdl.PollEvent(&event) {
 			if event.type == .QUIT do return
 		}
+
+		if term.dirty {
+			display := term.cells
+			display[term.cursorY * GridCols + term.cursorX] = '_'
+			UploadCells(&gpu, &renderer, &display)
+			term.dirty = false
+		}
+
 		DrawFrame(&gpu, &renderer)
 	}
 }
