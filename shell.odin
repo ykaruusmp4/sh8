@@ -63,7 +63,6 @@ ShellEnter :: proc(s: ^Shell) {
 	if !s.scn.active {
 		PrintPrompt(s)
 	}
-	PrintPrompt(s)
 }
 
 ExecuteCommand :: proc(s: ^Shell, line: string) {

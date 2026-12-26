@@ -77,6 +77,7 @@ ScnKeyDown :: proc(ed: ^Scn, key: sdl.Keycode) {
 			if cmd == "q" {
 				ed.active = false
 				InitTerminal(ed.term)
+				PutString(ed.term, "(green):> (white):")
 				return
 			}
 		}
