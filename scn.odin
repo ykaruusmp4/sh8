@@ -190,7 +190,6 @@ ScnKeyDown :: proc(ed: ^Scn, key: sdl.Keycode) {
 			if cmd == "q" || cmd == "wq" {
 				ed.active = false
 				InitTerminal(ed.term)
-				PutString(ed.term, "(green):> (white):")
 				return
 			}
 			if lineNum, ok := strconv.parse_int(cmd); ok && lineNum > 0 {
@@ -300,7 +299,6 @@ RenderScn :: proc(ed: ^Scn) {
 		curCol += 1
 	}
 
-	// Barra de status na linha 31
 	statusY := GridRows - 1
 	for x in 0 ..< GridCols {
 		ed.term.cells[statusY * GridCols + x] = PackCell(' ', .White, .DarkBlue)

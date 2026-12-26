@@ -48,7 +48,11 @@ main :: proc() {
 				}
 			case .KEY_DOWN:
 				if scn.active {
+					wasActive := scn.active
 					ScnKeyDown(&scn, event.key.key)
+					if wasActive && !scn.active {
+						PrintPrompt(&shell)
+					}
 				} else {
 					switch event.key.key {
 					case sdl.K_RETURN, sdl.K_KP_ENTER:
