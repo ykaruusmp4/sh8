@@ -1,5 +1,6 @@
 package main
 
+import "vfs"
 import "core:fmt"
 import "core:strconv"
 import "core:strings"
@@ -15,10 +16,10 @@ ScnMode :: enum {
 Scn :: struct {
 	active:   bool,
 	term:     ^Terminal,
-	fs:       ^VirtualFS,
-	fileName: [MaxFileName]byte,
+	fs:       ^vfs.VirtualFS,
+	fileName: [vfs.MaxFileName]byte,
 	nameLen:  int,
-	buf:      [MaxFileSize]byte,
+	buf:      [vfs.MaxFileSize]byte,
 	bufLen:   int,
 	cursor:   int,
 	scrollY:  int,
@@ -28,11 +29,11 @@ Scn :: struct {
 	pendingG: bool,
 }
 
-OpenScn :: proc(ed: ^Scn, term: ^Terminal, fs: ^VirtualFS, name: string) {
+OpenScn :: proc(ed: ^Scn, term: ^Terminal, fs: ^vfs.VirtualFS, name: string) {
 	ed.active = true
 	ed.term = term
 	ed.fs = fs
-	ed.nameLen = min(len(name), MaxFileName)
+	ed.nameLen = min(len(name), vfs.MaxFileName)
 	copy(ed.fileName[:], name[:ed.nameLen])
 	ed.cursor = 0
 	ed.scrollY = 0
@@ -40,8 +41,8 @@ OpenScn :: proc(ed: ^Scn, term: ^Terminal, fs: ^VirtualFS, name: string) {
 	ed.cmdLen = 0
 	ed.pendingG = false
 
-	if f := FindFile(fs, string(ed.fileName[:ed.nameLen])); f != nil {
-		eLen := min(f.size, MaxFileSize)
+	if f := vfs.FindFile(fs, string(ed.fileName[:ed.nameLen])); f != nil {
+		eLen := min(f.size, vfs.MaxFileSize)
 		ed.bufLen = eLen
 		copy(ed.buf[:], f.data[:eLen])
 	} else {
@@ -63,7 +64,7 @@ ScnCursorCoords :: proc(ed: ^Scn) -> (col, row: int) {
 }
 
 InsertByte :: proc(ed: ^Scn, ch: byte) {
-	if ed.bufLen >= MaxFileSize do return
+	if ed.bufLen >= vfs.MaxFileSize do return
 	for i := ed.bufLen; i > ed.cursor; i -= 1 {
 		ed.buf[i] = ed.buf[i - 1]
 	}
@@ -197,7 +198,7 @@ ScnKeyDown :: proc(ed: ^Scn, key: sdl.Keycode) {
 			ed.cmdLen = 0
 			ed.mode = .Normal
 			if cmd == "w" || cmd == "wq" {
-				WriteFile(ed.fs, string(ed.fileName[:ed.nameLen]), string(ed.buf[:ed.bufLen]))
+				vfs.WriteFile(ed.fs, string(ed.fileName[:ed.nameLen]), string(ed.buf[:ed.bufLen]))
 			}
 			if cmd == "q" || cmd == "wq" {
 				ed.active = false

@@ -1,5 +1,6 @@
 package main
 
+import "font"
 import "vendor:wgpu"
 
 ShaderSource :: #load("shader.wgsl", string)
@@ -14,7 +15,7 @@ Renderer :: struct {
 }
 
 CreateRenderer :: proc(gpu: ^Gpu) -> (renderer: Renderer) {
-	glyphs := PackFont()
+	glyphs := font.PackFont()
 	fontBuffer := wgpu.DeviceCreateBuffer(
 		gpu.device,
 		&{usage = {.Storage, .CopyDst}, size = size_of(glyphs)},

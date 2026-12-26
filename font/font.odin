@@ -1,10 +1,10 @@
-package main
+package font
 
 GlyphWidth :: 4
 GlyphHeight :: 6
 GlyphCount :: 128
 
-FontData := #load("assets/yk_4x6.bin")
+FontData := #load("../assets/yk_4x6.bin")
 
 PackFont :: proc() -> (glyphs: [GlyphCount]u32) {
 	assert(len(FontData) == GlyphCount * GlyphHeight, "yk_4x6.bin should be 768 bytes")

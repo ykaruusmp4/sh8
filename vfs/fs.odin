@@ -1,4 +1,4 @@
-package main
+package vfs
 
 MaxFiles :: 32
 MaxFileName :: 32

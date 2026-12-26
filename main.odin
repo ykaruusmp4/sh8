@@ -1,5 +1,7 @@
 package main
 
+import "font"
+import "vfs"
 import "core:fmt"
 import sdl "vendor:sdl3"
 
@@ -24,15 +26,15 @@ main :: proc() {
 	term: Terminal
 	InitTerminal(&term)
 
-	fs := new(VirtualFS)
+	fs := new(vfs.VirtualFS)
 	defer free(fs)
-	InitFS(fs)
+	vfs.InitFS(fs)
 
 	scn: Scn
 	shell: Shell
 	InitShell(&shell, &term, fs, &scn)
 
-	fmt.printfln("grid: %d x %d", ScreenSize / GlyphWidth, ScreenSize / GlyphHeight)
+	fmt.printfln("grid: %d x %d", ScreenSize / font.GlyphWidth, ScreenSize / font.GlyphHeight)
 
 	for {
 		event: sdl.Event

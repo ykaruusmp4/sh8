@@ -1,5 +1,6 @@
 package main
 
+import "vfs"
 import "core:fmt"
 import "core:strings"
 
@@ -7,13 +8,13 @@ ShConVersion :: "1.8.2"
 
 Shell :: struct {
 	term:    ^Terminal,
-	fs:      ^VirtualFS,
+	fs:      ^vfs.VirtualFS,
 	scn:     ^Scn,
 	promptX: int,
 	promptY: int,
 }
 
-InitShell :: proc(s: ^Shell, term: ^Terminal, fs: ^VirtualFS, scn: ^Scn) {
+InitShell :: proc(s: ^Shell, term: ^Terminal, fs: ^vfs.VirtualFS, scn: ^Scn) {
 	s.term = term
 	s.fs = fs
 	s.scn = scn
@@ -85,7 +86,7 @@ ExecuteCommand :: proc(s: ^Shell, line: string) {
 			if !f.used do continue
 			count += 1
 			PutString(s.term, "(peach):")
-			PutString(s.term, FileName(&f))
+			PutString(s.term, vfs.FileName(&f))
 			PutString(s.term, fmt.tprintf(" (dark_gray):(%dB)\n", f.size))
 		}
 		if count == 0 {
