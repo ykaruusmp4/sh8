@@ -1,6 +1,7 @@
 package scn
 
 ScnPutText :: proc(ed: ^Scn, text: string) {
+	ed.messageLen = 0
 	if len(text) == 0 do return
 
 	switch ed.mode {

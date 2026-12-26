@@ -63,8 +63,14 @@ DrawStatus :: proc(ed: ^Scn, cursorRow, cursorCol: int) {
 	} else {
 		term.PutString(t, "(black/yellow): NORMAL (white/dark_blue): ")
 	}
-	term.PutString(t, string(ed.fileName[:ed.nameLen]))
-	term.PutString(t, fmt.tprintf(" %d:%d", row + 1, col + 1))
+	if ed.messageLen > 0 {
+		term.PutString(t, "(yellow):")
+		n := min(ed.messageLen, term.GridCols - t.cursorX)
+		for i in 0 ..< n do term.PutChar(t, ed.message[i])
+	} else {
+		term.PutString(t, string(ed.fileName[:ed.nameLen]))
+		term.PutString(t, fmt.tprintf(" %d:%d", row + 1, col + 1))
+	}
 	t.cursorX = cursorCol
 	t.cursorY = clamp(cursorRow - ed.scrollY, 0, ViewRows - 1)
 	t.fg, t.bg = .Yellow, .Black

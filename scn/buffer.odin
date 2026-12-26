@@ -8,6 +8,7 @@ InsertByte :: proc(ed: ^Scn, ch: byte) {
 	ed.buf[ed.cursor] = ch
 	ed.bufLen += 1
 	ed.cursor += 1
+	ed.dirty = true
 }
 
 DeleteBack :: proc(ed: ^Scn) {
@@ -15,6 +16,7 @@ DeleteBack :: proc(ed: ^Scn) {
 	for i := ed.cursor - 1; i < ed.bufLen - 1; i += 1 do ed.buf[i] = ed.buf[i + 1]
 	ed.bufLen -= 1
 	ed.cursor -= 1
+	ed.dirty = true
 }
 
 CanMoveLeft :: proc(ed: ^Scn) -> bool {

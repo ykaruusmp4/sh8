@@ -44,7 +44,8 @@ KeyDown :: proc(app: ^App, key: sdl.Keycode) {
 	}
 	if app.editor.active {
 		scn.ScnKeyDown(&app.editor, key)
-		if !app.editor.active do shell.PrintPrompt(&app.sh)
+		if app.editor.runRequested do StartEditorRun(app)
+		if !app.editor.active && !app.running do shell.PrintPrompt(&app.sh)
 		return
 	}
 	switch key {
