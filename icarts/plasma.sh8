@@ -1,0 +1,17 @@
+sh8 1
+__logic__
+fn plasma() -> u32 {
+  let uv = centered();
+  let n = noise(uv * 4.0 + vec2f(t * 0.5, t * 0.3));
+  let band = wave01(uv.x * 0.5 + uv.y * 0.25 + n * 0.2 + t * 0.05);
+  let glow = 0.5 + 0.5 * wave(t * 0.1);
+  return rgb(vec3f(band, n * 0.7, glow));
+}
+
+__shader__
+draw {
+  col = plasma();
+  ctext("PLASMA", 24, hsv(t * 0.08, 0.5, 1.0));
+  coltext("noise + hsv", 0, 2, 262, light_gray);
+  num(i32(t), 300, 262, white);
+}

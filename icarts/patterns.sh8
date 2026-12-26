@@ -1,0 +1,25 @@
+sh8 1
+__logic__
+fn scene(p: vec2f) -> f32 {
+  let q = rot(p, t * 0.08);
+  let d = sdcircle(q - vec2f(wave(t * 0.2) * 0.4, 0.0), 0.35);
+  let b = sdbox(rot(q, t * 0.15), vec2f(0.25, 0.25));
+  return min(d, b);
+}
+
+__shader__
+draw {
+  let p = centered() * 1.4;
+  let d = scene(p);
+  let glow = 1.0 - smoothstep(0.0, 0.45, abs(d));
+  let base = blend(dark_blue, dark_purple, wave01(p.x + p.y + t * 0.2));
+  let ink = rgb(vec3f(glow, glow * 0.4, 0.8));
+  if (d < 0.0) {
+    col = ink;
+  } else {
+    col = select(base, ink, abs(d) < 0.02 || glow > 0.6);
+  }
+  if (hash(floor(p * 24.0)) > 0.94) {
+    col = blend(col, white, 0.6);
+  }
+}
