@@ -1,5 +1,6 @@
 package main
 
+import "scn"
 import "term"
 import "gfx"
 import "font"
@@ -32,9 +33,9 @@ main :: proc() {
 	defer free(fs)
 	vfs.InitFS(fs)
 
-	scn: Scn
+	editor: scn.Scn
 	shell: Shell
-	InitShell(&shell, &terminal, fs, &scn)
+	InitShell(&shell, &terminal, fs, &editor)
 
 	fmt.printfln("grid: %d x %d", ScreenSize / font.GlyphWidth, ScreenSize / font.GlyphHeight)
 
@@ -45,16 +46,16 @@ main :: proc() {
 			case .QUIT:
 				return
 			case .TEXT_INPUT:
-				if scn.active {
-					ScnPutText(&scn, string(event.text.text))
+				if editor.active {
+					scn.ScnPutText(&editor, string(event.text.text))
 				} else {
 					ShellPutText(&shell, string(event.text.text))
 				}
 			case .KEY_DOWN:
-				if scn.active {
-					wasActive := scn.active
-					ScnKeyDown(&scn, event.key.key)
-					if wasActive && !scn.active {
+				if editor.active {
+					wasActive := editor.active
+					scn.ScnKeyDown(&editor, event.key.key)
+					if wasActive && !editor.active {
 						PrintPrompt(&shell)
 					}
 				} else {
@@ -70,7 +71,7 @@ main :: proc() {
 		if terminal.dirty {
 			display := terminal.cells
 			idx := terminal.cursorY * term.GridCols + terminal.cursorX
-			if scn.active {
+			if editor.active {
 				ch := byte(display[idx] & 0x7F)
 				display[idx] = term.PackCell(ch, .Black, .Yellow)
 			} else {

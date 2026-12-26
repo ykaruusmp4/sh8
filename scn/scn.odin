@@ -1,0 +1,44 @@
+package scn
+
+import "../term"
+import "../vfs"
+
+ScnMode :: enum {
+	Normal,
+	Insert,
+	Visual,
+	Command,
+}
+
+Scn :: struct {
+	active:   bool,
+	screen:   ^term.Terminal,
+	fs:       ^vfs.VirtualFS,
+	fileName: [vfs.MaxFileName]byte,
+	nameLen:  int,
+	buf:      [vfs.MaxFileSize]byte,
+	bufLen:   int,
+	cursor:   int,
+	scrollY:  int,
+	mode:     ScnMode,
+	cmdBuf:   [32]byte,
+	cmdLen:   int,
+	pendingG: bool,
+}
+
+OpenScn :: proc(ed: ^Scn, screen: ^term.Terminal, fs: ^vfs.VirtualFS, name: string) {
+	ed.active = true
+	ed.screen = screen
+	ed.fs = fs
+	ed.nameLen = min(len(name), vfs.MaxFileName)
+	copy(ed.fileName[:], name[:ed.nameLen])
+	ed.cursor, ed.scrollY, ed.cmdLen, ed.bufLen = 0, 0, 0, 0
+	ed.mode = .Normal
+	ed.pendingG = false
+
+	if f := vfs.FindFile(fs, string(ed.fileName[:ed.nameLen])); f != nil {
+		ed.bufLen = min(f.size, vfs.MaxFileSize)
+		copy(ed.buf[:], f.data[:ed.bufLen])
+	}
+	RenderScn(ed)
+}

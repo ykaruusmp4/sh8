@@ -1,5 +1,6 @@
 package main
 
+import "scn"
 import "term"
 import "vfs"
 import "core:fmt"
@@ -10,15 +11,15 @@ ShConVersion :: "1.8.2"
 Shell :: struct {
 	terminal:    ^term.Terminal,
 	fs:      ^vfs.VirtualFS,
-	scn:     ^Scn,
+	editor:     ^scn.Scn,
 	promptX: int,
 	promptY: int,
 }
 
-InitShell :: proc(s: ^Shell, terminal: ^term.Terminal, fs: ^vfs.VirtualFS, scn: ^Scn) {
+InitShell :: proc(s: ^Shell, terminal: ^term.Terminal, fs: ^vfs.VirtualFS, editor: ^scn.Scn) {
 	s.terminal = terminal
 	s.fs = fs
-	s.scn = scn
+	s.editor = editor
 	PrintBanner(s)
 	PrintPrompt(s)
 }
@@ -62,7 +63,7 @@ ShellEnter :: proc(s: ^Shell) {
 	if len(cmd) > 0 {
 		ExecuteCommand(s, cmd)
 	}
-	if !s.scn.active {
+	if !s.editor.active {
 		PrintPrompt(s)
 	}
 }
@@ -95,7 +96,7 @@ ExecuteCommand :: proc(s: ^Shell, line: string) {
 		}
 	case "edit":
 		target := len(parts) > 1 ? parts[1] : "main.wgsl"
-		OpenScn(s.scn, s.terminal, s.fs, target)
+		scn.OpenScn(s.editor, s.terminal, s.fs, target)
 	case "runsh", "cat", "rm":
 		term.PutString(s.terminal, "(orange):this is a WIP\n")
 	case:
