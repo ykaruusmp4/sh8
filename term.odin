@@ -116,6 +116,39 @@ PutChar :: proc(t: ^Terminal, ch: byte) {
 	if t.cursorX > t.lineLen[t.cursorY] {
 		t.lineLen[t.cursorY] = t.cursorX
 	}
+
+	if ch == ':' && t.cursorX >= 4 && t.cells[t.cursorY * GridCols + t.cursorX - 2] & 0x7F == ')' {
+		closeX := t.cursorX - 2
+		openX := -1
+		for x := closeX - 1; x >= 0; x -= 1 {
+			c := byte(t.cells[t.cursorY * GridCols + x] & 0x7F)
+			if c == '(' {
+				openX = x
+				break
+			}
+			if c == ' ' || c == ')' || c == ':' do break
+		}
+		if openX != -1 {
+			buf: [16]byte
+			tagLen := closeX - (openX + 1)
+			if tagLen > 0 && tagLen <= len(buf) {
+				for k in 0 ..< tagLen {
+					buf[k] = byte(t.cells[t.cursorY * GridCols + openX + 1 + k] & 0x7F)
+				}
+				if color, ok := ParseColor(string(buf[:tagLen])); ok {
+					for x := openX; x < t.cursorX; x += 1 {
+						t.cells[t.cursorY * GridCols + x] = PackCell(' ', t.fg, t.bg)
+					}
+					t.cursorX = openX
+					t.lineLen[t.cursorY] = openX
+					t.fg = color
+					t.dirty = true
+					return
+				}
+			}
+		}
+	}
+
 	if t.cursorX >= GridCols {
 		NewLine(t)
 	}
@@ -123,27 +156,8 @@ PutChar :: proc(t: ^Terminal, ch: byte) {
 }
 
 PutString :: proc(t: ^Terminal, s: string) {
-	i := 0
-	for i < len(s) {
-		if s[i] == '(' {
-			closeIdx := -1
-			for j := i + 1; j < len(s); j += 1 {
-				if s[j] == ')' {
-					closeIdx = j
-					break
-				}
-				if s[j] == '\n' || s[j] == '(' do break
-			}
-			if closeIdx != -1 && closeIdx + 1 < len(s) && s[closeIdx + 1] == ':' {
-				if color, ok := ParseColor(s[i + 1:closeIdx]); ok {
-					t.fg = color
-					i = closeIdx + 2
-					continue
-				}
-			}
-		}
+	for i in 0 ..< len(s) {
 		PutChar(t, s[i])
-		i += 1
 	}
 }
 
