@@ -17,7 +17,7 @@ ExpandSugar :: proc(source: string) -> string {
 
 ExpandLine :: proc(b: ^strings.Builder, line: string) {
 	code := strings.trim_space(line)
-	// section markers (__logic__, __draw__) only organize the cart
+	// section markers (__logic__, __shader__) only organize the cart
 	if strings.has_prefix(code, "__") && strings.has_suffix(code, "__") do return
 	if code == "draw {" {
 		strings.write_string(b, "fn draw() {")

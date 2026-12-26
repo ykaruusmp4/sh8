@@ -4,7 +4,7 @@ fn sky() -> u32 {
   return blend(black, dark_blue, n);
 }
 
-__draw__
+__shader__
 draw {
   col = sky();
   wavytext("SHSL", CENTER.x - 12, 40, 4.0, pink);

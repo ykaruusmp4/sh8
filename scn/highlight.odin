@@ -7,7 +7,7 @@ WordColor :: proc(word: string) -> term.Color {
 	case "fn", "var", "let", "const", "struct", "return", "true", "false",
 	     "if", "else", "for", "while", "loop", "switch", "case", "default", "break", "continue", "in", "draw":
 		return .Pink
-	case "__logic__", "__draw__":
+	case "__logic__", "__shader__":
 		return .Orange
 	case "bool", "i32", "u32", "f32", "array", "Str", "vec2f", "vec3f", "vec4f",
 	     "vec2i", "vec3i", "vec4i", "vec2u", "vec3u", "vec4u", "mat2x2f", "mat3x3f":
