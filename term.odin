@@ -139,16 +139,22 @@ PutChar :: proc(t: ^Terminal, ch: byte) {
 				tagStr := string(buf[:tagLen])
 				fg, bg := t.fg, t.bg
 				valid := false
+				parseFg := proc(s: string) -> (Color, bool) {
+					if s == "none" do return .White, true
+					return ParseColor(s)
+				}
+				parseBg := proc(s: string) -> (Color, bool) {
+					if s == "none" do return .Black, true
+					return ParseColor(s)
+				}
+
 				if slash := strings.index_byte(tagStr, '/'); slash != -1 {
-					if f, okF := ParseColor(tagStr[:slash]); okF {
-						bgName := tagStr[slash + 1:]
-						if bgName == "none" {
-							fg, bg, valid = f, .Black, true
-						} else if b, okB := ParseColor(bgName); okB {
+					if f, okF := parseFg(tagStr[:slash]); okF {
+						if b, okB := parseBg(tagStr[slash + 1:]); okB {
 							fg, bg, valid = f, b, true
 						}
 					}
-				} else if f, okF := ParseColor(tagStr); okF {
+				} else if f, okF := parseFg(tagStr); okF {
 					fg, valid = f, true
 				}
 
