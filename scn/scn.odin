@@ -14,15 +14,16 @@ ScnMode :: enum {
 }
 
 Scn :: struct {
-	active:   bool,
-	screen:   ^term.Terminal,
-	fs:       ^vfs.VirtualFS,
-	fileName: [vfs.MaxFileName]byte,
-	nameLen:  int,
-	buf:      [vfs.MaxFileSize]byte,
-	bufLen:   int,
-	cursor:   int,
-	scrollY:  int,
+	active:       bool,
+	screen:       ^term.Terminal,
+	fs:           ^vfs.VirtualFS,
+	fileName:     [vfs.MaxFileName]byte,
+	nameLen:      int,
+	buf:          [vfs.MaxFileSize]byte,
+	bufLen:       int,
+	cursor:       int,
+	scrollY:      int,
+	scrollX:      int,
 	mode:         ScnMode,
 	cmdBuf:       [32]byte,
 	cmdLen:       int,
@@ -40,7 +41,7 @@ OpenScn :: proc(ed: ^Scn, screen: ^term.Terminal, fs: ^vfs.VirtualFS, name: stri
 	ed.fs = fs
 	ed.nameLen = min(len(name), vfs.MaxFileName)
 	copy(ed.fileName[:], name[:ed.nameLen])
-	ed.cursor, ed.scrollY, ed.cmdLen, ed.bufLen = 0, 0, 0, 0
+	ed.cursor, ed.scrollY, ed.scrollX, ed.cmdLen, ed.bufLen = 0, 0, 0, 0, 0
 	ed.mode = .Normal
 	ed.pendingG = false
 	ed.dirty = false

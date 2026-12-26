@@ -5,7 +5,7 @@ import "core:fmt"
 
 ViewRows :: term.GridRows - 1
 
-// draws the text (soft wrapped) and returns the cursor's visual position
+// draws visible lines without wrapping and returns the cursor's visual position
 DrawText :: proc(ed: ^Scn, draw: bool) -> (cursorRow, cursorCol: int) {
 	row, col := 0, 0
 	for i := 0; i <= ed.bufLen; i += 1 {
@@ -17,14 +17,11 @@ DrawText :: proc(ed: ^Scn, draw: bool) -> (cursorRow, cursorCol: int) {
 			continue
 		}
 		y := row - ed.scrollY
-		if draw && y >= 0 && y < ViewRows {
-			ed.screen.cells[y * term.GridCols + col] = term.PackCell(ed.buf[i], ed.colors[i])
+		x := col - ed.scrollX
+		if draw && y >= 0 && y < ViewRows && x >= 0 && x < term.GridCols {
+			ed.screen.cells[y * term.GridCols + x] = term.PackCell(ed.buf[i], ed.colors[i])
 		}
 		col += 1
-		if col >= term.GridCols {
-			row += 1
-			col = 0
-		}
 	}
 	return
 }
@@ -33,6 +30,8 @@ RenderScn :: proc(ed: ^Scn) {
 	cursorRow, cursorCol := DrawText(ed, false)
 	if cursorRow < ed.scrollY do ed.scrollY = cursorRow
 	if cursorRow >= ed.scrollY + ViewRows do ed.scrollY = cursorRow - ViewRows + 1
+	if cursorCol < ed.scrollX do ed.scrollX = cursorCol
+	if cursorCol >= ed.scrollX + term.GridCols do ed.scrollX = cursorCol - term.GridCols + 1
 
 	t := ed.screen
 	for &c in t.cells do c = term.PackCell(' ')
@@ -71,7 +70,7 @@ DrawStatus :: proc(ed: ^Scn, cursorRow, cursorCol: int) {
 		term.PutString(t, string(ed.fileName[:ed.nameLen]))
 		term.PutString(t, fmt.tprintf(" %d:%d", row + 1, col + 1))
 	}
-	t.cursorX = cursorCol
+	t.cursorX = clamp(cursorCol - ed.scrollX, 0, term.GridCols - 1)
 	t.cursorY = clamp(cursorRow - ed.scrollY, 0, ViewRows - 1)
 	t.fg, t.bg = .Yellow, .Black
 }
