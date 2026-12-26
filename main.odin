@@ -23,8 +23,14 @@ main :: proc() {
 
 	term: Terminal
 	InitTerminal(&term)
+
+	fs := new(VirtualFS)
+	defer free(fs)
+	InitFS(fs)
+
 	shell: Shell
-	InitShell(&shell, &term)
+	InitShell(&shell, &term, fs)
+
 
 	fmt.printfln("grid: %d x %d", ScreenSize / GlyphWidth, ScreenSize / GlyphHeight)
 

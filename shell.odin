@@ -1,17 +1,20 @@
 package main
 
+import "core:fmt"
 import "core:strings"
 
 ShConVersion :: "1.8.2"
 
 Shell :: struct {
 	term:     ^Terminal,
+	fs:       ^VirtualFS,
 	input:    [256]byte,
 	inputLen: int,
 }
 
-InitShell :: proc(s: ^Shell, term: ^Terminal) {
+InitShell :: proc(s: ^Shell, term: ^Terminal, fs: ^VirtualFS) {
 	s.term = term
+	s.fs = fs
 	PrintBanner(s)
 	PrintPrompt(s)
 }
@@ -68,7 +71,19 @@ ExecuteCommand :: proc(s: ^Shell, line: string) {
 		PutString(s.term, "(white):  runsh  (dark_gray):- run wgsl shader\n")
 	case "clear":
 		InitTerminal(s.term)
-	case "ls", "edit", "runsh", "cat", "rm":
+	case "ls":
+		count := 0
+		for &f in s.fs.files {
+			if !f.used do continue
+			count += 1
+			PutString(s.term, "(peach):")
+			PutString(s.term, FileName(&f))
+			PutString(s.term, fmt.tprintf(" (dark_gray):(%dB)\n", f.size))
+		}
+		if count == 0 {
+			PutString(s.term, "(dark_gray):(empty)\n")
+		}
+	case "edit", "runsh", "cat", "rm":
 		PutString(s.term, "(orange):this is a WIP\n")
 	case:
 		PutString(s.term, "(yellow):unknown command: (white):")
