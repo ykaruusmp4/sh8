@@ -1,7 +1,7 @@
 sh8 1
 __logic__
 fn bounce(i: i32, span: i32, speed: f32) -> i32 {
-  let phase = fract(t * speed + f32(i));
+  let phase = fract(t * speed + f32(i) * 0.23);
   let tri = abs(phase * 2.0 - 1.0);
   return i32(tri * f32(span));
 }
@@ -9,19 +9,25 @@ fn bounce(i: i32, span: i32, speed: f32) -> i32 {
 __shader__
 draw {
   cls(1u);
+  for i in 0..12 {
+    let x = i * 32;
+    let shade = blend(dark_blue, dark_purple, f32(i) / 12.0);
+    line(x, 0, x, 288, shade);
+  }
   for i in 0..4 {
-    rect(30 + i * 84, 32 + i * 12, 60, 40, rainbow(i));
-    rectfill(34 + i * 84, 36 + i * 12, 52, 32, 2u + u32(i));
+    let x = 26 + i * 84;
+    let y = 38 + i * 10;
+    rect(x, y, 62, 42, rainbow(i));
+    rectfill(x + 4, y + 4, 54, 34, 2u + u32(i));
+    circ(x + 31, y + 21, 11 + i, rainbow(i + 2));
   }
   let cx = 60 + bounce(0, 264, 0.2);
-  let cy = 150 + bounce(1, 90, 0.3);
-  circ(cx, cy, 26, 7u);
-  circfill(cx, cy, 20, 14u);
+  let cy = 146 + bounce(1, 82, 0.3);
   line(20, 268, 364, 268, 6u);
-  line(192, 220, cx, cy, 11u);
-  heart(330, 190 + bounce(2, 50, 0.4), red);
-  pset(12, 12, yellow);
-  pset(372, 12, yellow);
-  pset(12, 276, yellow);
-  pset(372, 276, yellow);
+  line(CENTER.x, 220, cx, cy, 11u);
+  circ(cx, cy, 27, 7u);
+  circfill(cx, cy, 20, hsv(t * 0.12, 0.75, 1.0));
+  heart(330, 184 + bounce(2, 46, 0.4), red);
+  ctext("DRAW API / SHAPES + MOTION", 16, white);
+  ctext("bounce() reuses logic in draw", 270, yellow);
 }

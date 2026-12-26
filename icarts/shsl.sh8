@@ -1,23 +1,28 @@
 sh8 1
 __logic__
 fn sky() -> u32 {
-  let n = noise(screenuv() * 6.0 + vec2f(t * 0.3, 0.0));
-  return blend(black, dark_blue, n);
+  let uv = screenuv();
+  let n = noise(uv * 7.0 + vec2f(t * 0.12, 0.0));
+  let horizon = smoothstep(0.15, 0.9, uv.y + wave(uv.x * 5.0 + t * 0.15) * 0.04);
+  let stars = select(black, white, hash(floor(uv * 120.0)) > 0.994);
+  return blend(blend(dark_blue, dark_purple, horizon * n), stars, 0.65);
 }
 
 __shader__
 draw {
   col = sky();
-  wavytext("SHSL", CENTER.x - 12, 40, 4.0, pink);
-  ctext("shader standard language", 60, light_gray);
-  for i in 0..8 {
-    let p = rot(vec2f(60.0, 0.0), t * 0.2 + f32(i) / 8.0);
+  wavytext("SHSL", CENTER.x - 12, 35, 4.0, hsv(t * 0.04, 0.6, 1.0));
+  ctext("SHADER STANDARD LANGUAGE", 58, light_gray);
+  for i in 0..12 {
+    let p = rot(vec2f(76.0, 0.0), t * 0.18 + f32(i) / 12.0);
     let q = CENTER + vec2i(p);
-    line(CENTER.x, CENTER.y, q.x, q.y, dark_gray);
-    circfill(q.x, q.y, 6, rainbow(i));
+    line(CENTER.x, CENTER.y, q.x, q.y, blend(dark_gray, blue, f32(i) / 12.0));
+    circfill(q.x, q.y, 4 + i % 3, rainbow(i));
   }
+  circ(CENTER.x, CENTER.y, 18, pink);
   heart(CENTER.x - 3, CENTER.y - 4, red);
-  coltext("TIME", 0, 3, 240, yellow);
-  num(i32(t), 82, 240, white);
-  coltext("HSV", 2, 3, 240, hsv(t * 0.1, 0.6, 1.0));
+  ctext("ctext(str, y, color): centered at x=192", 224, white);
+  ctext("y is the top pixel row", 240, yellow);
+  coltext("TIME", 0, 3, 264, light_gray);
+  num(i32(t), 190, 264, white);
 }

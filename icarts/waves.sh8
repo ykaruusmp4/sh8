@@ -2,21 +2,27 @@ sh8 1
 __logic__
 fn backdrop() -> u32 {
   let uv = screenuv();
-  return blend(black, dark_purple, wave01(uv.y * 1.5 + t * 0.08) * 0.7);
+  let bands = wave(uv.x * 4.0 + uv.y * 2.0 + t * 0.18);
+  let glow = smoothstep(0.2, 0.95, bands) * (1.0 - uv.y * 0.65);
+  return blend(blend(black, dark_purple, wave01(uv.y * 1.5 + t * 0.08)), blue, glow * 0.5);
 }
 
 __shader__
 draw {
   col = backdrop();
-  wavytext("SHCON", CENTER.x - 15, 28, 5.0, pink);
-  bigtext("WAVES", CENTER.x - 30, 58, 2, 14u);
-  ctext("centered text", 84, light_gray);
-  stext("drop shadow", 24, 102, 10u);
+  wavytext("SHCON", CENTER.x - 15, 22, 5.0, pink);
+  bigtext("WAVES", CENTER.x - 30, 52, 2, 14u);
+  ctext("CTEXT IS CENTERED HORIZONTALLY", 82, light_gray);
+  stext("stext: shadowed text", 48, 102, 10u);
   for i in 0..4 {
-    coltext("COL", i, 4, 126, rainbow(i));
-    num(i * 42 - 21, column(i, 4) + 16, 140, white);
+    coltext("COL", i, 4, 128, rainbow(i));
+    num(i * 42 - 21, column(i, 4) + 16, 142, white);
   }
-  let y = 190 + i32(wave(t * 0.5) * 8.0);
-  line(20, y, 364, y, blue);
-  ctext("SHSL DEMO", 244, yellow);
+  for i in 0..7 {
+    let x = i * 48;
+    let y = 192 + i32(wave(t * 0.6 + f32(i) * 0.35) * 12.0);
+    line(x, y, x + 40, y, rainbow(i));
+    circfill(x + 20, y, 3, white);
+  }
+  ctext("ctext(text, y, color)  |  y = top row", 246, yellow);
 }

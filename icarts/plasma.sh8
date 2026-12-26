@@ -2,16 +2,22 @@ sh8 1
 __logic__
 fn plasma() -> u32 {
   let uv = centered();
-  let n = noise(uv * 4.0 + vec2f(t * 0.5, t * 0.3));
-  let band = wave01(uv.x * 0.5 + uv.y * 0.25 + n * 0.2 + t * 0.05);
-  let glow = 0.5 + 0.5 * wave(t * 0.1);
-  return rgb(vec3f(band, n * 0.7, glow));
+  let n = noise(uv * 5.0 + vec2f(t * 0.35, t * 0.22));
+  let a = sin(uv.x * 8.0 + t) + cos(uv.y * 7.0 - t * 0.8);
+  let b = sin(length(uv) * 12.0 - t * 1.4);
+  let field = 0.5 + 0.25 * a + 0.25 * b + n * 0.22;
+  return hsv(field * 0.28 + t * 0.025, 0.82, clamp(0.35 + field * 0.55, 0.0, 1.0));
 }
 
 __shader__
 draw {
   col = plasma();
-  ctext("PLASMA", 24, hsv(t * 0.08, 0.5, 1.0));
-  coltext("noise + hsv", 0, 2, 262, light_gray);
-  num(i32(t), 300, 262, white);
+  for i in 0..5 {
+    let r = 18 + i * 9;
+    circ(CENTER.x, CENTER.y, r + i32(wave(t + f32(i)) * 3.0), blend(dark_blue, pink, f32(i) / 5.0));
+  }
+  ctext("PLASMA / NOISE + HSV", 18, white);
+  ctext("continuous color field, palette-mapped", 34, light_gray);
+  coltext("TIME", 0, 3, 258, yellow);
+  num(i32(t), 190, 258, white);
 }

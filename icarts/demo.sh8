@@ -1,17 +1,30 @@
 sh8 1
+__logic__
+fn aurora() -> u32 {
+  let uv = centered();
+  let bands = wave(uv.x * 5.0 + uv.y * 2.0 + t * 0.35);
+  let curtain = smoothstep(0.15, 0.9, bands) * (1.0 - smoothstep(0.0, 0.75, abs(uv.x)));
+  let stars = select(black, white, hash(floor(screenuv() * 96.0)) > 0.992);
+  let sky = blend(dark_blue, dark_purple, wave01(uv.y * 1.5 + t * 0.04));
+  return blend(blend(sky, hsv(0.48 + bands * 0.12, 0.8, 1.0), curtain * 0.8), stars, 0.7);
+}
+
+__shader__
 draw {
-  cls(0u);
-  var s = "HELLO WORLD";
-  for layer in 0..8 {
-    let c = u32(14 - layer);
-    for i in 0..s.len {
-      let lag = t * 30.0 + f32(i + 1) * 4.0 - f32(c) * 2.0;
-      let x = 126 + i * 12 + i32(wave(lag / 90.0) * 3.0);
-      let y = 95 + i32(c) + i32(wave(lag / 50.0) * 5.0);
-      bigchr(s.ch[i], x, y, 2, c);
-    }
+  col = aurora();
+  for i in 0..24 {
+    let x = 8 + i * 16;
+    let h = 16 + i32(wave(t * 0.4 + f32(i) * 0.3) * 8.0);
+    line(x, 248, x, 248 - h, blend(dark_blue, dark_purple, f32(i) / 24.0));
   }
-  text("THIS IS SHCON", 153, 154, 14u);
-  text("Powered by YkaruusMp4", 129, 166, 12u);
-  heart(188, 182, 8u);
+  for layer in 0..5 {
+    let y = 200 + layer * 5;
+    line(0, y, 384, y, blend(dark_blue, dark_purple, f32(layer) / 5.0));
+  }
+  ctext("SH8 / PIXEL SHADERS", 24, white);
+  ctext("logic paints every pixel", 42, light_gray);
+  ctext("draw adds shapes + type", 54, light_gray);
+  ctext("HELLO WORLD", 106, hsv(t * 0.05, 0.45, 1.0));
+  ctext("ctext centers around x=192", 262, yellow);
+  heart(188, 188, pink);
 }
