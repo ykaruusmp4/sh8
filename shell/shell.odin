@@ -71,6 +71,5 @@ ShellEnter :: proc(s: ^Shell) {
 	term.NewLine(t)
 	cmd := strings.trim_space(string(buf[:n]))
 	if len(cmd) > 0 do ExecuteCommand(s, cmd)
-	if !s.editor.active do PrintPrompt(s)
 	if !s.editor.active && s.runRequest == nil do PrintPrompt(s)
 }

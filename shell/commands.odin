@@ -18,10 +18,10 @@ ExecuteCommand :: proc(s: ^Shell, line: string) {
 	case "ls":
 		ListFiles(s)
 	case "edit":
-		target := len(parts) > 1 ? parts[1] : "main.wgsl"
+		target := vfs.CartName(len(parts) > 1 ? parts[1] : "main")
 		scn.OpenScn(s.editor, s.screen, s.fs, target)
 	case "runsh":
-		target := len(parts) > 1 ? parts[1] : "main.wgsl"
+		target := vfs.CartName(len(parts) > 1 ? parts[1] : "main")
 		s.runRequest = vfs.FindFile(s.fs, target)
 		if s.runRequest == nil do term.PutString(s.screen, "(yellow):file not found\n")
 	case "cat", "rm":

@@ -1,5 +1,7 @@
 package vfs
 
+import "core:strings"
+
 MaxFiles :: 32
 MaxFileName :: 32
 MaxFileSize :: 8192
@@ -18,7 +20,8 @@ VirtualFS :: struct {
 
 InitFS :: proc(fs: ^VirtualFS) {
 	fs.files = {}
-	WriteFile(fs, "demo.wgsl", #load("../shaders/hello.wgsl", string))
+	PutFile(fs, "demo.sh8", #load("../shaders/hello.wgsl", string))
+	LoadCarts(fs)
 }
 
 FileName :: proc(f: ^VirtualFile) -> string {
@@ -32,7 +35,14 @@ FindFile :: proc(fs: ^VirtualFS, name: string) -> ^VirtualFile {
 	return nil
 }
 
+// memory + disk
 WriteFile :: proc(fs: ^VirtualFS, name: string, content: string) -> bool {
+	if strings.contains_rune(name, '/') do return false
+	return PutFile(fs, name, content) && SaveCart(name, content)
+}
+
+// memory only
+PutFile :: proc(fs: ^VirtualFS, name: string, content: string) -> bool {
 	if len(name) == 0 || len(name) > MaxFileName || len(content) > MaxFileSize do return false
 
 	target := FindFile(fs, name)
