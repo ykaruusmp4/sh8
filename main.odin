@@ -35,13 +35,13 @@ main :: proc() {
 			case .QUIT:
 				return
 			case .TEXT_INPUT:
-				PutString(&term, string(event.text.text))
+				ShellPutText(&shell, string(event.text.text))
 			case .KEY_DOWN:
 				switch event.key.key {
 				case sdl.K_RETURN, sdl.K_KP_ENTER:
-					NewLine(&term)
+					ShellEnter(&shell)
 				case sdl.K_BACKSPACE:
-					Backspace(&term)
+					ShellBackspace(&shell)
 				}
 			}
 		}
