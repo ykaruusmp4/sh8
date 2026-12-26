@@ -18,22 +18,7 @@ VirtualFS :: struct {
 
 InitFS :: proc(fs: ^VirtualFS) {
 	fs.files = {}
-	WriteFile(
-		fs,
-		"demo.wgsl",
-		`fn draw() {
-  cls(0u);
-  var s = "HELLO WORLD";
-  for (var i = 0u; i < s.len; i++) {
-    let y = 60.0 + sin(t * 4.0 + f32(i) * 0.6) * 5.0;
-    chr(s.ch[i], 74 + i32(i) * 4, i32(y), 8u + i % 8u);
-  }
-  text("THIS IS SHCON", 70, 90, 14u);
-  text("NICE TO MEET YOU", 64, 100, 12u);
-  circfill(96, 118, 4, 8u);
-}
-`,
-	)
+	WriteFile(fs, "demo.wgsl", #load("../shaders/hello.wgsl", string))
 }
 
 FileName :: proc(f: ^VirtualFile) -> string {

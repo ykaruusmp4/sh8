@@ -31,12 +31,25 @@ fn chr(code: u32, x: i32, y: i32, c: u32) {
     if (l.x < 0 || l.y < 0 || l.x > 3 || l.y > 5) { return; }
     if (((font[code & 127u] >> u32(l.y * 4 + l.x)) & 1u) == 1u) { col = c; }
 }
+fn bigchr(code: u32, x: i32, y: i32, s: i32, c: u32) {
+    let d = px - vec2i(x, y);
+    if (d.x < 0 || d.y < 0) { return; }
+    let l = d / s;
+    if (l.x > 3 || l.y > 5) { return; }
+    if (((font[code & 127u] >> u32(l.y * 4 + l.x)) & 1u) == 1u) { col = c; }
+}
+fn heart(x: i32, y: i32, c: u32) {
+    var rows = array<u32, 6>(0x36u, 0x7Fu, 0x7Fu, 0x3Eu, 0x1Cu, 0x08u);
+    let l = px - vec2i(x, y);
+    if (l.x < 0 || l.y < 0 || l.x > 6 || l.y > 5) { return; }
+    if (((rows[l.y] >> u32(l.x)) & 1u) == 1u) { col = c; }
+}
 fn text(s: Str, x: i32, y: i32, c: u32) {
     if (px.y < y || px.y > y + 5) { return; }
     var v = s;
     for (var i = 0u; i < v.len; i++) { chr(v.ch[i], x + i32(i) * 4, y, c); }
 }
-// cor rgb -> indice da paleta, com dither
+
 fn rgb(color: vec3f) -> u32 {
     let q = vec2u(px) % vec2u(4u);
     let c = color + vec3f((BAYER[q.y * 4u + q.x] / 16.0 - 0.5) * 0.25);
