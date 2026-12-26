@@ -141,7 +141,10 @@ PutChar :: proc(t: ^Terminal, ch: byte) {
 				valid := false
 				if slash := strings.index_byte(tagStr, '/'); slash != -1 {
 					if f, okF := ParseColor(tagStr[:slash]); okF {
-						if b, okB := ParseColor(tagStr[slash + 1:]); okB {
+						bgName := tagStr[slash + 1:]
+						if bgName == "none" {
+							fg, bg, valid = f, .Black, true
+						} else if b, okB := ParseColor(bgName); okB {
 							fg, bg, valid = f, b, true
 						}
 					}
