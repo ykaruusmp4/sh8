@@ -46,6 +46,7 @@ LoadCarts :: proc(fs: ^VirtualFS) {
 InstallDemos :: proc(fs: ^VirtualFS) -> int {
 	infos, err := os.read_directory_by_path(ICartDir, -1, context.temp_allocator)
 	if err != nil do return 0
+	_ = MakeDir(fs, DemosDir)
 
 	count := 0
 	for info in infos {

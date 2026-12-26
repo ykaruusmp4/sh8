@@ -3,6 +3,7 @@ package vfs
 import "core:strings"
 
 MaxFiles :: 32
+MaxDirs :: 32
 MaxFileName :: 32
 MaxFileSize :: 8192
 
@@ -14,12 +15,20 @@ VirtualFile :: struct {
 	size:    int,
 }
 
+VirtualDir :: struct {
+	used:    bool,
+	name:    [MaxFileName]byte,
+	nameLen: int,
+}
+
 VirtualFS :: struct {
 	files: [MaxFiles]VirtualFile,
+	dirs:  [MaxDirs]VirtualDir,
 }
 
 InitFS :: proc(fs: ^VirtualFS) {
 	fs.files = {}
+	fs.dirs = {}
 	LoadCarts(fs)
 }
 
@@ -27,11 +36,55 @@ FileName :: proc(f: ^VirtualFile) -> string {
 	return string(f.name[:f.nameLen])
 }
 
+DirName :: proc(d: ^VirtualDir) -> string {
+	return string(d.name[:d.nameLen])
+}
+
 FindFile :: proc(fs: ^VirtualFS, name: string) -> ^VirtualFile {
 	for &f in fs.files {
 		if f.used && FileName(&f) == name do return &f
 	}
 	return nil
+}
+
+FindDir :: proc(fs: ^VirtualFS, name: string) -> ^VirtualDir {
+	for &d in fs.dirs {
+		if d.used && DirName(&d) == name do return &d
+	}
+	return nil
+}
+
+PutDir :: proc(fs: ^VirtualFS, name: string) -> bool {
+	if len(name) == 0 || len(name) > MaxFileName do return false
+	if FindDir(fs, name) != nil do return true
+	if FindFile(fs, name) != nil do return false
+	for &d in fs.dirs {
+		if !d.used {
+			d.used = true
+			d.nameLen = len(name)
+			copy(d.name[:], name)
+			return true
+		}
+	}
+	return false
+}
+
+MakeDir :: proc(fs: ^VirtualFS, path: string) -> bool {
+	if len(path) == 0 || len(path) > MaxFileName do return false
+	if FindFile(fs, path) != nil || FindDir(fs, path) != nil do return false
+	for i in 0 ..< len(path) {
+		if path[i] == '/' {
+			if !PutDir(fs, path[:i]) do return false
+		}
+	}
+	return PutDir(fs, path)
+}
+
+CopyFile :: proc(fs: ^VirtualFS, src, dst: string) -> bool {
+	if src == dst do return false
+	f := FindFile(fs, src)
+	if f == nil do return false
+	return PutFile(fs, dst, string(f.data[:f.size]))
 }
 
 // memory + disk
@@ -78,6 +131,7 @@ ResolvePath :: proc(cwd, path: string) -> string {
 
 DirExists :: proc(fs: ^VirtualFS, dir: string) -> bool {
 	if len(dir) == 0 do return true
+	if FindDir(fs, dir) != nil do return true
 	prefix := strings.concatenate({dir, "/"}, context.temp_allocator)
 	for &f in fs.files {
 		if f.used && strings.has_prefix(FileName(&f), prefix) do return true
