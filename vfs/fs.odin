@@ -36,8 +36,53 @@ FindFile :: proc(fs: ^VirtualFS, name: string) -> ^VirtualFile {
 
 // memory + disk
 WriteFile :: proc(fs: ^VirtualFS, name: string, content: string) -> bool {
-	if strings.contains_rune(name, '/') do return false
+	if len(name) == 0 || strings.has_prefix(name, "/") do return false
+	rest := name
+	for part in strings.split_iterator(&rest, "/") {
+		if len(part) == 0 || part == "." || part == ".." do return false
+	}
 	return PutFile(fs, name, content) && SaveCart(name, content)
+}
+
+NormalizePath :: proc(path: string) -> string {
+	parts: [16]string
+	count := 0
+	rest := path
+	for part in strings.split_iterator(&rest, "/") {
+		if len(part) == 0 || part == "." do continue
+		if part == ".." {
+			if count > 0 do count -= 1
+			continue
+		}
+		if count < len(parts) {
+			parts[count] = part
+			count += 1
+		}
+	}
+	if count == 0 do return ""
+
+	b := strings.builder_make(context.temp_allocator)
+	for i in 0 ..< count {
+		if i > 0 do strings.write_byte(&b, '/')
+		strings.write_string(&b, parts[i])
+	}
+	return strings.to_string(b)
+}
+
+ResolvePath :: proc(cwd, path: string) -> string {
+	if strings.has_prefix(path, "/") do return NormalizePath(path)
+	if len(cwd) == 0 do return NormalizePath(path)
+	joined := strings.concatenate({cwd, "/", path}, context.temp_allocator)
+	return NormalizePath(joined)
+}
+
+DirExists :: proc(fs: ^VirtualFS, dir: string) -> bool {
+	if len(dir) == 0 do return true
+	prefix := strings.concatenate({dir, "/"}, context.temp_allocator)
+	for &f in fs.files {
+		if f.used && strings.has_prefix(FileName(&f), prefix) do return true
+	}
+	return false
 }
 
 // memory only

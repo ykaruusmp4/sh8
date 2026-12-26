@@ -20,9 +20,14 @@ CartPath :: proc(name: string) -> string {
 }
 
 SaveCart :: proc(name, code: string) -> bool {
-	_ = os.make_directory(CartDir)
+	path := CartPath(name)
+	if slash := strings.last_index_byte(path, '/'); slash >= 0 {
+		if err := os.make_directory_all(path[:slash]); err != nil && err != .Exist do return false
+	} else {
+		_ = os.make_directory(CartDir)
+	}
 	data := strings.concatenate({CartHeader, code}, context.temp_allocator)
-	return os.write_entire_file(CartPath(name), data) == nil
+	return os.write_entire_file(path, data) == nil
 }
 
 LoadCarts :: proc(fs: ^VirtualFS) {
@@ -37,9 +42,8 @@ LoadCarts :: proc(fs: ^VirtualFS) {
 	}
 }
 
-// installs the bundled demo carts into demos/ and the virtual filesystem
+// installs the bundled demo carts into the virtual filesystem under demos/
 InstallDemos :: proc(fs: ^VirtualFS) -> int {
-	_ = os.make_directory(DemosDir)
 	infos, err := os.read_directory_by_path(ICartDir, -1, context.temp_allocator)
 	if err != nil do return 0
 
@@ -49,9 +53,8 @@ InstallDemos :: proc(fs: ^VirtualFS) -> int {
 		src := strings.concatenate({ICartDir, "/", info.name}, context.temp_allocator)
 		data, readErr := os.read_entire_file(src, context.temp_allocator)
 		if readErr != nil do continue
-		dst := strings.concatenate({DemosDir, "/", info.name}, context.temp_allocator)
-		if os.write_entire_file(dst, data) != nil do continue
-		PutFile(fs, info.name, strings.trim_prefix(string(data), CartHeader))
+		name := strings.concatenate({DemosDir, "/", info.name}, context.temp_allocator)
+		if !PutFile(fs, name, strings.trim_prefix(string(data), CartHeader)) do continue
 		count += 1
 	}
 	return count

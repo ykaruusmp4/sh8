@@ -15,6 +15,12 @@ Shell :: struct {
 	promptY:      int,
 	promptScroll: int,
 	runRequest:   ^vfs.VirtualFile,
+	cwd:          [vfs.MaxFileName]byte,
+	cwdLen:       int,
+}
+
+ShellCwd :: proc(s: ^Shell) -> string {
+	return string(s.cwd[:s.cwdLen])
 }
 
 PromptRow :: proc(s: ^Shell) -> int {
@@ -36,7 +42,9 @@ PrintBanner :: proc(s: ^Shell) {
 }
 
 PrintPrompt :: proc(s: ^Shell) {
-	term.PutString(s.screen, "(green):> (white):")
+	term.PutString(s.screen, "(green):")
+	if s.cwdLen > 0 do term.PutString(s.screen, ShellCwd(s))
+	term.PutString(s.screen, "> (white):")
 	s.promptX = s.screen.cursorX
 	s.promptY = s.screen.cursorY
 	s.promptScroll = s.screen.scrolled
