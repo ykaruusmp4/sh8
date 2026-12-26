@@ -1,6 +1,7 @@
 package main
 
 import "core:fmt"
+import "core:strconv"
 import "core:strings"
 import sdl "vendor:sdl3"
 
@@ -24,6 +25,7 @@ Scn :: struct {
 	mode:     ScnMode,
 	cmdBuf:   [32]byte,
 	cmdLen:   int,
+	pendingG: bool,
 }
 
 OpenScn :: proc(ed: ^Scn, term: ^Terminal, fs: ^VirtualFS, name: string) {
@@ -36,10 +38,12 @@ OpenScn :: proc(ed: ^Scn, term: ^Terminal, fs: ^VirtualFS, name: string) {
 	ed.scrollY = 0
 	ed.mode = .Normal
 	ed.cmdLen = 0
+	ed.pendingG = false
 
 	if f := FindFile(fs, string(ed.fileName[:ed.nameLen])); f != nil {
-		ed.bufLen = f.size
-		copy(ed.buf[:], f.data[:f.size])
+		eLen := min(f.size, MaxFileSize)
+		ed.bufLen = eLen
+		copy(ed.buf[:], f.data[:eLen])
 	} else {
 		ed.bufLen = 0
 	}
@@ -68,9 +72,85 @@ InsertByte :: proc(ed: ^Scn, ch: byte) {
 	ed.cursor += 1
 }
 
+MoveCursorVert :: proc(ed: ^Scn, delta: int) {
+	col, row := ScnCursorCoords(ed)
+	targetRow := max(0, row + delta)
+
+	curRow, lineStart := 0, 0
+	for i := 0; i <= ed.bufLen; i += 1 {
+		if curRow == targetRow {
+			lineEnd := i
+			for lineEnd < ed.bufLen && ed.buf[lineEnd] != '\n' do lineEnd += 1
+			ed.cursor = min(lineStart + col, lineEnd)
+			return
+		}
+		if i < ed.bufLen && ed.buf[i] == '\n' {
+			curRow += 1
+			lineStart = i + 1
+		}
+	}
+}
+
+JumpToLine :: proc(ed: ^Scn, target1Based: int) {
+	targetRow := max(0, target1Based - 1)
+	curRow := 0
+	for i := 0; i <= ed.bufLen; i += 1 {
+		if curRow == targetRow {
+			ed.cursor = i
+			return
+		}
+		if i < ed.bufLen && ed.buf[i] == '\n' do curRow += 1
+	}
+	ed.cursor = ed.bufLen
+}
+
+IsWordChar :: proc(ch: byte) -> bool {
+	return(
+		(ch >= 'a' && ch <= 'z') ||
+		(ch >= 'A' && ch <= 'Z') ||
+		(ch >= '0' && ch <= '9') ||
+		ch == '_' \
+	)
+}
+
+MoveWordForward :: proc(ed: ^Scn) {
+	i := ed.cursor
+	if i >= ed.bufLen do return
+	if IsWordChar(ed.buf[i]) {
+		for i < ed.bufLen && IsWordChar(ed.buf[i]) do i += 1
+	} else if ed.buf[i] != ' ' && ed.buf[i] != '\n' {
+		for i < ed.bufLen && !IsWordChar(ed.buf[i]) && ed.buf[i] != ' ' && ed.buf[i] != '\n' do i += 1
+	}
+	for i < ed.bufLen && (ed.buf[i] == ' ' || ed.buf[i] == '\n') do i += 1
+	ed.cursor = i
+}
+
+MoveWordBackward :: proc(ed: ^Scn) {
+	i := ed.cursor
+	if i <= 0 do return
+	i -= 1
+	for i > 0 && (ed.buf[i] == ' ' || ed.buf[i] == '\n') do i -= 1
+	if IsWordChar(ed.buf[i]) {
+		for i > 0 && IsWordChar(ed.buf[i - 1]) do i -= 1
+	} else {
+		for i > 0 && !IsWordChar(ed.buf[i - 1]) && ed.buf[i - 1] != ' ' && ed.buf[i - 1] != '\n' do i -= 1
+	}
+	ed.cursor = i
+}
+
 ScnKeyDown :: proc(ed: ^Scn, key: sdl.Keycode) {
 	switch ed.mode {
 	case .Normal, .Visual:
+		switch key {
+		case sdl.K_LEFT:
+			if ed.cursor > 0 && ed.buf[ed.cursor - 1] != '\n' do ed.cursor -= 1
+		case sdl.K_RIGHT:
+			if ed.cursor < ed.bufLen && ed.buf[ed.cursor] != '\n' do ed.cursor += 1
+		case sdl.K_UP:
+			MoveCursorVert(ed, -1)
+		case sdl.K_DOWN:
+			MoveCursorVert(ed, 1)
+		}
 	case .Insert:
 		switch key {
 		case sdl.K_ESCAPE:
@@ -113,6 +193,9 @@ ScnKeyDown :: proc(ed: ^Scn, key: sdl.Keycode) {
 				PutString(ed.term, "(green):> (white):")
 				return
 			}
+			if lineNum, ok := strconv.parse_int(cmd); ok && lineNum > 0 {
+				JumpToLine(ed, lineNum)
+			}
 		}
 	}
 	RenderScn(ed)
@@ -123,7 +206,36 @@ ScnPutText :: proc(ed: ^Scn, text: string) {
 
 	switch ed.mode {
 	case .Normal:
-		switch text[0] {
+		ch := text[0]
+		if ed.pendingG {
+			ed.pendingG = false
+			if ch == 'g' {
+				ed.cursor = 0
+			}
+			RenderScn(ed)
+			return
+		}
+		switch ch {
+		case 'h':
+			if ed.cursor > 0 && ed.buf[ed.cursor - 1] != '\n' do ed.cursor -= 1
+		case 'l':
+			if ed.cursor < ed.bufLen && ed.buf[ed.cursor] != '\n' do ed.cursor += 1
+		case 'k':
+			MoveCursorVert(ed, -1)
+		case 'j':
+			MoveCursorVert(ed, 1)
+		case 'w':
+			MoveWordForward(ed)
+		case 'b':
+			MoveWordBackward(ed)
+		case '0':
+			for ed.cursor > 0 && ed.buf[ed.cursor - 1] != '\n' do ed.cursor -= 1
+		case '$':
+			for ed.cursor < ed.bufLen && ed.buf[ed.cursor] != '\n' do ed.cursor += 1
+		case 'g':
+			ed.pendingG = true
+		case 'G':
+			ed.cursor = ed.bufLen
 		case ':':
 			ed.mode = .Command
 			ed.cmdLen = 0
@@ -188,6 +300,7 @@ RenderScn :: proc(ed: ^Scn) {
 		curCol += 1
 	}
 
+	// Barra de status na linha 31
 	statusY := GridRows - 1
 	for x in 0 ..< GridCols {
 		ed.term.cells[statusY * GridCols + x] = PackCell(' ', .White, .DarkBlue)
