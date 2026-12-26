@@ -277,14 +277,34 @@ ScnPutText :: proc(ed: ^Scn, text: string) {
 
 RenderScn :: proc(ed: ^Scn) {
 	viewRows := GridRows - 1
-	col, row := ScnCursorCoords(ed)
-	if row < ed.scrollY do ed.scrollY = row
-	if row >= ed.scrollY + viewRows do ed.scrollY = row - viewRows + 1
+
+	curRow, curCol := 0, 0
+	cursorVisRow, cursorVisCol := 0, 0
+	for i := 0; i <= ed.bufLen; i += 1 {
+		if i == ed.cursor {
+			cursorVisRow = curRow
+			cursorVisCol = curCol
+		}
+		if i == ed.bufLen do break
+		if ed.buf[i] == '\n' {
+			curRow += 1
+			curCol = 0
+		} else {
+			curCol += 1
+			if curCol >= GridCols {
+				curRow += 1
+				curCol = 0
+			}
+		}
+	}
+
+	if cursorVisRow < ed.scrollY do ed.scrollY = cursorVisRow
+	if cursorVisRow >= ed.scrollY + viewRows do ed.scrollY = cursorVisRow - viewRows + 1
 
 	for &c in ed.term.cells do c = PackCell(' ')
 	ed.term.lineLen = {}
 
-	curRow, curCol := 0, 0
+	curRow, curCol = 0, 0
 	for i := 0; i < ed.bufLen; i += 1 {
 		ch := ed.buf[i]
 		if ch == '\n' {
@@ -293,10 +313,14 @@ RenderScn :: proc(ed: ^Scn) {
 			continue
 		}
 		screenY := curRow - ed.scrollY
-		if screenY >= 0 && screenY < viewRows && curCol < GridCols {
+		if screenY >= 0 && screenY < viewRows {
 			ed.term.cells[screenY * GridCols + curCol] = PackCell(ch, .White, .Black)
 		}
 		curCol += 1
+		if curCol >= GridCols {
+			curRow += 1
+			curCol = 0
+		}
 	}
 
 	statusY := GridRows - 1
@@ -309,6 +333,10 @@ RenderScn :: proc(ed: ^Scn) {
 	ed.term.fg = .White
 	ed.term.bg = .DarkBlue
 
+	_, logicalRow := ScnCursorCoords(ed)
+	logicalCol := 0
+	for i := ed.cursor - 1; i >= 0 && ed.buf[i] != '\n'; i -= 1 do logicalCol += 1
+
 	if ed.mode == .Command {
 		PutChar(ed.term, ':')
 		PutString(ed.term, string(ed.cmdBuf[:ed.cmdLen]))
@@ -319,9 +347,9 @@ RenderScn :: proc(ed: ^Scn) {
 			PutString(ed.term, "(black/yellow): NORMAL (white/dark_blue): ")
 		}
 		PutString(ed.term, string(ed.fileName[:ed.nameLen]))
-		PutString(ed.term, fmt.tprintf(" %d:%d", row + 1, col + 1))
-		ed.term.cursorX = min(col, GridCols - 1)
-		ed.term.cursorY = clamp(row - ed.scrollY, 0, viewRows - 1)
+		PutString(ed.term, fmt.tprintf(" %d:%d", logicalRow + 1, logicalCol + 1))
+		ed.term.cursorX = cursorVisCol
+		ed.term.cursorY = clamp(cursorVisRow - ed.scrollY, 0, viewRows - 1)
 		ed.term.fg = .Yellow
 		ed.term.bg = .Black
 	}
