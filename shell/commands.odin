@@ -24,6 +24,13 @@ ExecuteCommand :: proc(s: ^Shell, line: string) {
 		target := vfs.CartName(len(parts) > 1 ? parts[1] : "main")
 		s.runRequest = vfs.FindFile(s.fs, target)
 		if s.runRequest == nil do term.PutString(s.screen, "(yellow):file not found\n")
+	case "install":
+		if len(parts) == 2 && parts[1] == "demos" {
+			count := vfs.InstallDemos(s.fs)
+			term.PutString(s.screen, fmt.tprintf("(green):installed %d demos\n", count))
+		} else {
+			term.PutString(s.screen, "(yellow):usage: install demos\n")
+		}
 	case "cat", "rm":
 		term.PutString(s.screen, "(orange):this is a WIP\n")
 	case:
@@ -40,6 +47,7 @@ PrintHelp :: proc(s: ^Shell) {
 	term.PutString(s.screen, "(white):  ls     (dark_gray):- list files\n")
 	term.PutString(s.screen, "(white):  edit   (dark_gray):- open shader editor\n")
 	term.PutString(s.screen, "(white):  runsh  (dark_gray):- run wgsl shader\n")
+	term.PutString(s.screen, "(white):  install (dark_gray):- install demos (install demos)\n")
 }
 
 ListFiles :: proc(s: ^Shell) {

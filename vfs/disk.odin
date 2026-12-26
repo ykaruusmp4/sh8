@@ -4,6 +4,8 @@ import "core:os"
 import "core:strings"
 
 CartDir :: "carts"
+ICartDir :: "icarts"
+DemosDir :: "demos"
 CartExt :: ".sh8"
 CartHeader :: "sh8 1\n"
 
@@ -33,4 +35,24 @@ LoadCarts :: proc(fs: ^VirtualFS) {
 		if readErr != nil do continue
 		PutFile(fs, info.name, strings.trim_prefix(string(data), CartHeader))
 	}
+}
+
+// installs the bundled demo carts into demos/ and the virtual filesystem
+InstallDemos :: proc(fs: ^VirtualFS) -> int {
+	_ = os.make_directory(DemosDir)
+	infos, err := os.read_directory_by_path(ICartDir, -1, context.temp_allocator)
+	if err != nil do return 0
+
+	count := 0
+	for info in infos {
+		if !strings.has_suffix(info.name, CartExt) do continue
+		src := strings.concatenate({ICartDir, "/", info.name}, context.temp_allocator)
+		data, readErr := os.read_entire_file(src, context.temp_allocator)
+		if readErr != nil do continue
+		dst := strings.concatenate({DemosDir, "/", info.name}, context.temp_allocator)
+		if os.write_entire_file(dst, data) != nil do continue
+		PutFile(fs, info.name, strings.trim_prefix(string(data), CartHeader))
+		count += 1
+	}
+	return count
 }
