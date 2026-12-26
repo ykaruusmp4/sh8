@@ -82,6 +82,7 @@ ExecuteCommand :: proc(s: ^Shell, line: string) {
 	case "install":
 		if len(parts) == 2 && parts[1] == "demos" {
 			count := vfs.InstallDemos(s.fs)
+			if !vfs.DirExists(s.fs, ShellCwd(s)) do s.cwdLen = 0
 			term.PutString(s.screen, fmt.tprintf("(green):installed %d demos\n", count))
 		} else {
 			term.PutString(s.screen, "(yellow):usage: install demos\n")

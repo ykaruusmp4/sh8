@@ -139,6 +139,29 @@ DirExists :: proc(fs: ^VirtualFS, dir: string) -> bool {
 	return false
 }
 
+ClearDir :: proc(fs: ^VirtualFS, dir: string) -> bool {
+	if len(dir) == 0 do return false
+	prefix := strings.concatenate({dir, "/"}, context.temp_allocator)
+	for &f in fs.files {
+		if !f.used do continue
+		name := FileName(&f)
+		if name == dir || strings.has_prefix(name, prefix) {
+			f.used = false
+			f.nameLen = 0
+			f.size = 0
+		}
+	}
+	for &d in fs.dirs {
+		if !d.used do continue
+		name := DirName(&d)
+		if name == dir || strings.has_prefix(name, prefix) {
+			d.used = false
+			d.nameLen = 0
+		}
+	}
+	return true
+}
+
 // memory only
 PutFile :: proc(fs: ^VirtualFS, name: string, content: string) -> bool {
 	if len(name) == 0 || len(name) > MaxFileName || len(content) > MaxFileSize do return false

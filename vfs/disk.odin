@@ -42,11 +42,14 @@ LoadCarts :: proc(fs: ^VirtualFS) {
 	}
 }
 
-// installs the bundled demo carts into the virtual filesystem under demos/
+// installs the bundled demo carts into the virtual filesystem under demos/,
+// recreating the folder from scratch so it is always regenerable
 InstallDemos :: proc(fs: ^VirtualFS) -> int {
+	ClearDir(fs, DemosDir)
+	_ = MakeDir(fs, DemosDir)
+
 	infos, err := os.read_directory_by_path(ICartDir, -1, context.temp_allocator)
 	if err != nil do return 0
-	_ = MakeDir(fs, DemosDir)
 
 	count := 0
 	for info in infos {
