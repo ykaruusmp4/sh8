@@ -1,27 +1,8 @@
 package gfx
 
 import "../font"
-import "base:runtime"
 import "core:strings"
 import "vendor:wgpu"
-
-ScopeResult :: struct {
-	done, failed: bool,
-	message:      string,
-}
-
-OnScope :: proc "c" (
-	status: wgpu.PopErrorScopeStatus,
-	errorType: wgpu.ErrorType,
-	message: string,
-	userData1, userData2: rawptr,
-) {
-	context = runtime.default_context()
-	result := cast(^ScopeResult)userData1
-	result.done = true
-	result.failed = errorType != .NoError
-	result.message = strings.clone(message, context.temp_allocator)
-}
 
 CreateDemo :: proc(gpu: ^Gpu, source: string) -> (demo: Renderer, message: string, ok: bool) {
 	wgpu.DevicePushErrorScope(gpu.device, .Validation)
@@ -88,15 +69,9 @@ CreateDemo :: proc(gpu: ^Gpu, source: string) -> (demo: Renderer, message: strin
 		&{layout = layout, entryCount = 2, entries = raw_data(&binds)},
 	)
 
-	result: ScopeResult
-	wgpu.DevicePopErrorScope(
-		gpu.device,
-		{mode = .AllowProcessEvents, callback = OnScope, userdata1 = &result},
-	)
-	for !result.done do wgpu.InstanceProcessEvents(gpu.instance)
-
-	if result.failed do ReleaseDemo(&demo)
-	return demo, result.message, !result.failed
+	message, ok = PopScope(gpu)
+	if !ok do ReleaseDemo(&demo)
+	return demo, message, ok
 }
 
 UploadTime :: proc(gpu: ^Gpu, demo: ^Renderer, seconds: f32) {
