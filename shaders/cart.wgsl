@@ -60,15 +60,18 @@ fn rgb(color: vec3f) -> u32 {
     return best;
 }
 
+struct VsOut { @builtin(position) pos: vec4f, @location(0) screen: vec2f }
+
 @vertex
-fn vsMain(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+fn vsMain(@builtin(vertex_index) i: u32) -> VsOut {
     let uv = vec2f(f32((i << 1u) & 2u), f32(i & 2u));
-    return vec4f(uv * 2.0 - 1.0, 0.0, 1.0);
+    let screen = vec2f(uv.x, 1.0 - uv.y) * vec2f(256.0, 192.0);
+    return VsOut(vec4f(uv * 2.0 - 1.0, 0.0, 1.0), screen);
 }
 
 @fragment
-fn fsMain(@builtin(position) pos: vec4f) -> @location(0) vec4f {
-    px = vec2i(pos.xy / 2.0);
+fn fsMain(v: VsOut) -> @location(0) vec4f {
+    px = vec2i(v.screen);
     t = u.time;
     col = 0u;
     draw();

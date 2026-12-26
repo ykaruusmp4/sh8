@@ -1,5 +1,6 @@
 package main
 
+import "gfx"
 import "scn"
 import "shell"
 import sdl "vendor:sdl3"
@@ -19,10 +20,21 @@ HandleEvents :: proc(app: ^App) -> bool {
 				shell.ShellPutText(&app.sh, text)
 			}
 		case .KEY_DOWN:
-			KeyDown(app, event.key.key)
+			if event.key.key == sdl.K_F11 {
+				ToggleFullscreen(sdl.GetWindowFromID(event.key.windowID))
+			} else {
+				KeyDown(app, event.key.key)
+			}
+		case .WINDOW_PIXEL_SIZE_CHANGED:
+			gfx.Resize(&app.gpu, u32(event.window.data1), u32(event.window.data2))
 		}
 	}
 	return true
+}
+
+ToggleFullscreen :: proc(window: ^sdl.Window) {
+	full := .FULLSCREEN in sdl.GetWindowFlags(window)
+	_ = sdl.SetWindowFullscreen(window, !full)
 }
 
 KeyDown :: proc(app: ^App, key: sdl.Keycode) {

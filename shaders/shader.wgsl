@@ -20,15 +20,18 @@ const PALETTE = array<vec3f, 16>(
     vec3f(0.969, 0.745, 0.616), // 15: peach      (#f7be9d)
 );
 
+struct VsOut { @builtin(position) pos: vec4f, @location(0) screen: vec2f }
+
 @vertex
-fn vsMain(@builtin(vertex_index) vertexIndex: u32) -> @builtin(position) vec4f {
-    let uv = vec2f(f32((vertexIndex << 1u) & 2u), f32(vertexIndex & 2u));
-    return vec4f(uv * 2.0 - 1.0, 0.0, 1.0);
+fn vsMain(@builtin(vertex_index) i: u32) -> VsOut {
+    let uv = vec2f(f32((i << 1u) & 2u), f32(i & 2u));
+    let screen = vec2f(uv.x, 1.0 - uv.y) * vec2f(256.0, 192.0);
+    return VsOut(vec4f(uv * 2.0 - 1.0, 0.0, 1.0), screen);
 }
 
 @fragment
-fn fsMain(@builtin(position) position: vec4f) -> @location(0) vec4f {
-    let pixel = vec2u(position.xy) / 2u; // PixelScale
+fn fsMain(v: VsOut) -> @location(0) vec4f {
+    let pixel = vec2u(v.screen);
     let glyphSize = vec2u(4u, 6u);
     let cell = pixel / glyphSize;
     let local = pixel % glyphSize;
