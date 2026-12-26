@@ -75,20 +75,32 @@ InsertByte :: proc(ed: ^Scn, ch: byte) {
 MoveCursorVert :: proc(ed: ^Scn, delta: int) {
 	col, row := ScnCursorCoords(ed)
 	targetRow := max(0, row + delta)
+	if targetRow == row do return
 
-	curRow, lineStart := 0, 0
-	for i := 0; i <= ed.bufLen; i += 1 {
-		if curRow == targetRow {
-			lineEnd := i
-			for lineEnd < ed.bufLen && ed.buf[lineEnd] != '\n' do lineEnd += 1
-			ed.cursor = min(lineStart + col, lineEnd)
-			return
-		}
-		if i < ed.bufLen && ed.buf[i] == '\n' {
-			curRow += 1
-			lineStart = i + 1
+	curRow := 0
+	lineStart := 0
+	found := targetRow == 0
+
+	if !found {
+		for i := 0; i < ed.bufLen; i += 1 {
+			if ed.buf[i] == '\n' {
+				curRow += 1
+				if curRow == targetRow {
+					lineStart = i + 1
+					found = true
+					break
+				}
+			}
 		}
 	}
+
+	if !found do return
+
+	lineEnd := lineStart
+	for lineEnd < ed.bufLen && ed.buf[lineEnd] != '\n' {
+		lineEnd += 1
+	}
+	ed.cursor = min(lineStart + col, lineEnd)
 }
 
 JumpToLine :: proc(ed: ^Scn, target1Based: int) {
