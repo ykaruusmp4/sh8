@@ -58,8 +58,38 @@ ScnCursorCoords :: proc(ed: ^Scn) -> (col, row: int) {
 	return
 }
 
+InsertByte :: proc(ed: ^Scn, ch: byte) {
+	if ed.bufLen >= MaxFileSize do return
+	for i := ed.bufLen; i > ed.cursor; i -= 1 {
+		ed.buf[i] = ed.buf[i - 1]
+	}
+	ed.buf[ed.cursor] = ch
+	ed.bufLen += 1
+	ed.cursor += 1
+}
+
 ScnKeyDown :: proc(ed: ^Scn, key: sdl.Keycode) {
-	if ed.mode == .Command {
+	switch ed.mode {
+	case .Normal, .Visual:
+	case .Insert:
+		switch key {
+		case sdl.K_ESCAPE:
+			ed.mode = .Normal
+			if ed.cursor > 0 && ed.buf[ed.cursor - 1] != '\n' {
+				ed.cursor -= 1
+			}
+		case sdl.K_RETURN, sdl.K_KP_ENTER:
+			InsertByte(ed, '\n')
+		case sdl.K_BACKSPACE:
+			if ed.cursor > 0 {
+				for i := ed.cursor - 1; i < ed.bufLen - 1; i += 1 {
+					ed.buf[i] = ed.buf[i + 1]
+				}
+				ed.bufLen -= 1
+				ed.cursor -= 1
+			}
+		}
+	case .Command:
 		switch key {
 		case sdl.K_ESCAPE:
 			ed.mode = .Normal
@@ -74,27 +104,54 @@ ScnKeyDown :: proc(ed: ^Scn, key: sdl.Keycode) {
 			cmd := strings.trim_space(string(ed.cmdBuf[:ed.cmdLen]))
 			ed.cmdLen = 0
 			ed.mode = .Normal
-			if cmd == "q" {
+			if cmd == "w" || cmd == "wq" {
+				WriteFile(ed.fs, string(ed.fileName[:ed.nameLen]), string(ed.buf[:ed.bufLen]))
+			}
+			if cmd == "q" || cmd == "wq" {
 				ed.active = false
 				InitTerminal(ed.term)
 				PutString(ed.term, "(green):> (white):")
 				return
 			}
 		}
-		RenderScn(ed)
 	}
+	RenderScn(ed)
 }
 
 ScnPutText :: proc(ed: ^Scn, text: string) {
-	if ed.mode == .Normal {
-		if len(text) > 0 && text[0] == ':' {
+	if len(text) == 0 do return
+
+	switch ed.mode {
+	case .Normal:
+		switch text[0] {
+		case ':':
 			ed.mode = .Command
 			ed.cmdLen = 0
-			RenderScn(ed)
+		case 'i':
+			ed.mode = .Insert
+		case 'a':
+			if ed.cursor < ed.bufLen && ed.buf[ed.cursor] != '\n' {
+				ed.cursor += 1
+			}
+			ed.mode = .Insert
+		case 'o':
+			for ed.cursor < ed.bufLen && ed.buf[ed.cursor] != '\n' do ed.cursor += 1
+			InsertByte(ed, '\n')
+			ed.mode = .Insert
+		case 'O':
+			for ed.cursor > 0 && ed.buf[ed.cursor - 1] != '\n' do ed.cursor -= 1
+			InsertByte(ed, '\n')
+			ed.cursor -= 1
+			ed.mode = .Insert
 		}
-		return
-	}
-	if ed.mode == .Command {
+	case .Insert:
+		for i in 0 ..< len(text) {
+			ch := text[i]
+			if ch >= 32 && ch <= 126 {
+				InsertByte(ed, ch)
+			}
+		}
+	case .Command:
 		for i in 0 ..< len(text) {
 			ch := text[i]
 			if ch >= 32 && ch <= 126 && ed.cmdLen < len(ed.cmdBuf) {
@@ -102,8 +159,9 @@ ScnPutText :: proc(ed: ^Scn, text: string) {
 				ed.cmdLen += 1
 			}
 		}
-		RenderScn(ed)
+	case .Visual:
 	}
+	RenderScn(ed)
 }
 
 RenderScn :: proc(ed: ^Scn) {
@@ -144,7 +202,11 @@ RenderScn :: proc(ed: ^Scn) {
 		PutChar(ed.term, ':')
 		PutString(ed.term, string(ed.cmdBuf[:ed.cmdLen]))
 	} else {
-		PutString(ed.term, "(black/yellow): NORMAL (white/dark_blue): ")
+		if ed.mode == .Insert {
+			PutString(ed.term, "(black/green): INSERT (white/dark_blue): ")
+		} else {
+			PutString(ed.term, "(black/yellow): NORMAL (white/dark_blue): ")
+		}
 		PutString(ed.term, string(ed.fileName[:ed.nameLen]))
 		PutString(ed.term, fmt.tprintf(" %d:%d", row + 1, col + 1))
 		ed.term.cursorX = min(col, GridCols - 1)
