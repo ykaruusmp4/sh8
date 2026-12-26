@@ -58,5 +58,7 @@ KeyDown :: proc(app: ^App, key: sdl.Keycode) {
 		shell.ShellHistoryMove(&app.sh, -1)
 	case sdl.K_DOWN:
 		shell.ShellHistoryMove(&app.sh, 1)
+	case sdl.K_TAB:
+		shell.ShellComplete(&app.sh)
 	}
 }

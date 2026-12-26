@@ -1,6 +1,8 @@
 package shell
 
 import "../term"
+import "../vfs"
+
 import "core:strings"
 
 ShellPutText :: proc(s: ^Shell, text: string) {
@@ -46,6 +48,80 @@ ShellSetInput :: proc(s: ^Shell, value: string) {
 	for i := 0; i < len(value) && i < 512; i += 1 do term.PutChar(t, value[i])
 	s.historyPos = s.historyCount
 	t.dirty = true
+}
+
+ShellComplete :: proc(s: ^Shell) {
+	input := ShellInput(s)
+	if s.completionLen > 0 &&
+	   len(input) >= s.completionLen &&
+	   input[:s.completionLen] == string(s.completionPrefix[:s.completionLen]) {
+		s.completionIndex += 1
+	} else {
+		s.completionLen = min(len(input), len(s.completionPrefix))
+		copy(s.completionPrefix[:], input[:s.completionLen])
+		s.completionIndex = 0
+	}
+	prefix := string(s.completionPrefix[:s.completionLen])
+	matches: [vfs.MaxFiles + vfs.MaxDirs + 10]string
+	count := 0
+	space := strings.last_index_byte(prefix, ' ')
+	argStart := space + 1
+	argPrefix := prefix[argStart:]
+	if space < 0 {
+		commands := [10]string {
+			"help",
+			"clear",
+			"info",
+			"ls",
+			"cd",
+			"mkdir",
+			"cp",
+			"edit",
+			"runsh",
+			"install",
+		}
+		for name in commands {
+			if strings.has_prefix(name, argPrefix) do AddCompletion(matches[:], &count, name)
+		}
+	} else {
+		baseDir := ShellCwd(s)
+		if slash := strings.last_index_byte(argPrefix, '/'); slash >= 0 {
+			baseDir = vfs.ResolvePath(ShellCwd(s), argPrefix[:slash])
+			argPrefix = argPrefix[slash + 1:]
+		}
+
+		for &d in s.fs.dirs {
+			if !d.used do continue
+			name := vfs.DirName(&d)
+			if strings.has_prefix(name, baseDir) {
+				rel := baseDir == "" ? name : name[len(baseDir) + 1:]
+				if strings.index_byte(rel, '/') < 0 && strings.has_prefix(rel, argPrefix) do AddCompletion(matches[:], &count, strings.concatenate({rel, "/"}, context.temp_allocator))
+			}
+		}
+		for &f in s.fs.files {
+			if !f.used do continue
+			name := vfs.FileName(&f)
+			if strings.has_prefix(name, baseDir) {
+				rel := baseDir == "" ? name : name[len(baseDir) + 1:]
+				if strings.index_byte(rel, '/') < 0 && strings.has_prefix(rel, argPrefix) do AddCompletion(matches[:], &count, rel)
+			}
+		}
+	}
+	if count == 0 do return
+	choice := matches[s.completionIndex % count]
+	newInput := strings.concatenate({prefix[:argStart], choice}, context.temp_allocator)
+	if space < 0 || s.completionIndex + 1 >= count do newInput = strings.concatenate({newInput, " "}, context.temp_allocator)
+	ShellSetInput(s, newInput)
+	s.historyPos = s.historyCount
+}
+
+AddCompletion :: proc(matches: []string, count: ^int, value: string) {
+	for i in 0 ..< count^ {
+		if matches[i] == value do return
+	}
+	if count^ >= len(matches) do return
+	matches[count^] = value
+	count^ += 1
 }
 
 ShellHistoryMove :: proc(s: ^Shell, delta: int) {
