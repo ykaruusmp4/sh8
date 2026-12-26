@@ -17,6 +17,9 @@ Shell :: struct {
 	runRequest:   ^vfs.VirtualFile,
 	cwd:          [vfs.MaxFileName]byte,
 	cwdLen:       int,
+	user:         [MaxUser]byte,
+	userLen:      int,
+	awaitingUser: bool,
 }
 
 ShellCwd :: proc(s: ^Shell) -> string {
@@ -31,8 +34,14 @@ InitShell :: proc(s: ^Shell, screen: ^term.Terminal, fs: ^vfs.VirtualFS, editor:
 	s.screen = screen
 	s.fs = fs
 	s.editor = editor
+	s.userLen = LoadUser(s.user[:])
+	s.awaitingUser = s.userLen == 0
 	PrintBanner(s)
-	PrintPrompt(s)
+	if s.awaitingUser {
+		PrintUserQuestion(s)
+	} else {
+		PrintPrompt(s)
+	}
 }
 
 PrintBanner :: proc(s: ^Shell) {
@@ -41,10 +50,24 @@ PrintBanner :: proc(s: ^Shell) {
 	term.PutString(s.screen, "(dark_gray):type 'help' for commands\n\n")
 }
 
+PrintUserQuestion :: proc(s: ^Shell) {
+	term.PutString(s.screen, "(blue):qual user vc deseja usar?\n")
+	term.PutString(s.screen, "(green):> (white):")
+	s.promptX = s.screen.cursorX
+	s.promptY = s.screen.cursorY
+	s.promptScroll = s.screen.scrolled
+}
+
 PrintPrompt :: proc(s: ^Shell) {
 	term.PutString(s.screen, "(green):")
-	if s.cwdLen > 0 do term.PutString(s.screen, ShellCwd(s))
-	term.PutString(s.screen, "> (white):")
+	term.PutString(s.screen, string(s.user[:s.userLen]))
+	if s.cwdLen > 0 {
+		term.PutString(s.screen, " (blue):")
+		term.PutString(s.screen, ShellCwd(s))
+		term.PutString(s.screen, "/")
+		term.PutString(s.screen, "(green):")
+	}
+	term.PutString(s.screen, " -> (white):")
 	s.promptX = s.screen.cursorX
 	s.promptY = s.screen.cursorY
 	s.promptScroll = s.screen.scrolled
@@ -78,6 +101,21 @@ ShellEnter :: proc(s: ^Shell) {
 
 	term.NewLine(t)
 	cmd := strings.trim_space(string(buf[:n]))
+	if s.awaitingUser {
+		if !ValidUser(cmd) {
+			term.PutString(t, "(yellow):user invalido\n")
+			PrintUserQuestion(s)
+			return
+		}
+		s.userLen = len(cmd)
+		copy(s.user[:], cmd)
+		s.awaitingUser = false
+		if !SaveUser(cmd) {
+			term.PutString(t, "(yellow):failed to save user.json\n")
+		}
+		PrintPrompt(s)
+		return
+	}
 	if len(cmd) > 0 do ExecuteCommand(s, cmd)
 	if !s.editor.active && s.runRequest == nil do PrintPrompt(s)
 }
