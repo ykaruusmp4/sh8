@@ -4,16 +4,7 @@ import "base:runtime"
 import "core:strings"
 import "vendor:wgpu"
 
-Prelude :: `
-struct Uniforms { time: f32, size: f32, pad: vec2f }
-@group(0) @binding(0) var<uniform> u: Uniforms;
-
-@vertex
-fn vsMain(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
-    let uv = vec2f(f32((i << 1u) & 2u), f32(i & 2u));
-    return vec4f(uv * 2.0 - 1.0, 0.0, 1.0);
-}
-`
+Prelude :: #load("../shaders/cart.wgsl", string)
 
 ScopeResult :: struct {
 	done, failed: bool,
