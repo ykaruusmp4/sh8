@@ -19,6 +19,11 @@ main :: proc() {
 	InitGpu(&gpu, window)
 	renderer := CreateRenderer(&gpu)
 
+	cells: [GridSize]u32
+	for &c in cells do c = ' '
+	for ch, i in "hello" do cells[i] = u32(ch)
+	UploadCells(&gpu, &renderer, &cells)
+
 	fmt.printfln("grid: %d x %d", ScreenSize / GlyphWidth, ScreenSize / GlyphHeight)
 
 	for {
