@@ -5,8 +5,6 @@ import "base:runtime"
 import "core:strings"
 import "vendor:wgpu"
 
-Prelude :: #load("../shaders/cart.wgsl", string)
-
 ScopeResult :: struct {
 	done, failed: bool,
 	message:      string,

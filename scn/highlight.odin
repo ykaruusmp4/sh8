@@ -12,14 +12,21 @@ WordColor :: proc(word: string) -> term.Color {
 	case "bool", "i32", "u32", "f32", "array", "Str", "vec2f", "vec3f", "vec4f",
 	     "vec2i", "vec3i", "vec4i", "vec2u", "vec3u", "vec4u", "mat2x2f", "mat3x3f":
 		return .Blue
-	case "cls", "pset", "rectfill", "circfill", "chr", "bigchr", "heart", "text", "rgb", "wave",
-	     "centerx", "ctext", "column", "coltext":
+	case "cls", "pset", "rect", "rectfill", "circ", "circfill", "line", "heart",
+	     "chr", "bigchr", "text", "bigtext", "stext", "wavytext", "num",
+	     "centerx", "ctext", "column", "coltext",
+	     "rgb", "hsv", "blend", "bayer", "rainbow",
+	     "wave", "wave01", "remap", "rot", "screenuv", "centered",
+	     "hash", "noise", "sdcircle", "sdbox":
 		return .Green
 	case "abs", "all", "any", "atan2", "ceil", "clamp", "cos", "distance", "dot", "floor",
 	     "fract", "length", "max", "min", "mix", "normalize", "pow", "round", "select",
 	     "sign", "sin", "smoothstep", "sqrt", "step":
 		return .Indigo
-	case "t", "px", "col", "SIZE", "CENTER":
+	case "t", "px", "col", "SIZE", "CENTER", "PI", "TAU",
+	     "black", "dark_blue", "dark_purple", "dark_green", "brown", "dark_gray",
+	     "light_gray", "white", "red", "orange", "yellow", "green", "blue",
+	     "indigo", "pink", "peach":
 		return .Peach
 	}
 	return .White

@@ -21,6 +21,7 @@ VirtualFS :: struct {
 InitFS :: proc(fs: ^VirtualFS) {
 	fs.files = {}
 	PutFile(fs, "demo.sh8", #load("../shaders/hello.wgsl", string))
+	PutFile(fs, "shsl.sh8", #load("../shaders/showcase.wgsl", string))
 	LoadCarts(fs)
 }
 
