@@ -21,7 +21,15 @@ InitFS :: proc(fs: ^VirtualFS) {
 	WriteFile(
 		fs,
 		"demo.wgsl",
-		"@fragment\nfn fsMain() -> @location(0) vec4f {\n    return vec4f(1.0, 0.2, 0.4, 1.0);\n}\n",
+		`@fragment
+fn fsMain(@builtin(position) pos: vec4f)
+    -> @location(0) vec4f {
+  let p = floor(pos.xy / 2.0) / 192.0;
+  let k = u.time + p.xyx * 6.0;
+  let c = cos(k + vec3f(0.0, 2.0, 4.0));
+  return vec4f(0.5 + 0.5 * c, 1.0);
+}
+`,
 	)
 }
 

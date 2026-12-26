@@ -1,17 +1,26 @@
 package main
 
-import "shell"
-import "scn"
-import "term"
-import "gfx"
-import "font"
-import "vfs"
 import "core:fmt"
+import "gfx"
+import "scn"
+import "shell"
+import "term"
 import sdl "vendor:sdl3"
+import "vfs"
 
-ScreenSize :: 192
-PixelScale :: 2
-WindowSize :: ScreenSize * PixelScale
+WindowSize :: 384
+
+App :: struct {
+	gpu:        gfx.Gpu,
+	renderer:   gfx.Renderer,
+	demo:       gfx.Renderer,
+	running:    bool,
+	startTicks: u64,
+	terminal:   term.Terminal,
+	fs:         ^vfs.VirtualFS,
+	editor:     scn.Scn,
+	sh:         shell.Shell,
+}
 
 main :: proc() {
 	if !sdl.Init({.VIDEO}) do fmt.panicf("SDL init failed: %s", sdl.GetError())
@@ -23,65 +32,17 @@ main :: proc() {
 	_ = sdl.StartTextInput(window)
 	defer _ = sdl.StopTextInput(window)
 
-	gpu: gfx.Gpu
-	gfx.InitGpu(&gpu, window, WindowSize)
-	renderer := gfx.CreateRenderer(&gpu, term.GridSize)
+	app: App
+	gfx.InitGpu(&app.gpu, window, WindowSize)
+	app.renderer = gfx.CreateRenderer(&app.gpu, term.GridSize)
+	term.InitTerminal(&app.terminal)
+	app.fs = new(vfs.VirtualFS)
+	defer free(app.fs)
+	vfs.InitFS(app.fs)
+	shell.InitShell(&app.sh, &app.terminal, app.fs, &app.editor)
 
-	terminal: term.Terminal
-	term.InitTerminal(&terminal)
-
-	fs := new(vfs.VirtualFS)
-	defer free(fs)
-	vfs.InitFS(fs)
-
-	editor: scn.Scn
-	sh: shell.Shell
-	shell.InitShell(&sh, &terminal, fs, &editor)
-
-	fmt.printfln("grid: %d x %d", ScreenSize / font.GlyphWidth, ScreenSize / font.GlyphHeight)
-
-	for {
-		event: sdl.Event
-		for sdl.PollEvent(&event) {
-			#partial switch event.type {
-			case .QUIT:
-				return
-			case .TEXT_INPUT:
-				if editor.active {
-					scn.ScnPutText(&editor, string(event.text.text))
-				} else {
-					shell.ShellPutText(&sh, string(event.text.text))
-				}
-			case .KEY_DOWN:
-				if editor.active {
-					wasActive := editor.active
-					scn.ScnKeyDown(&editor, event.key.key)
-					if wasActive && !editor.active {
-						shell.PrintPrompt(&sh)
-					}
-				} else {
-					switch event.key.key {
-					case sdl.K_RETURN, sdl.K_KP_ENTER:
-						shell.ShellEnter(&sh)
-					case sdl.K_BACKSPACE:
-						shell.ShellBackspace(&sh)
-					}
-				}
-			}
-		}
-		if terminal.dirty {
-			display := terminal.cells
-			idx := terminal.cursorY * term.GridCols + terminal.cursorX
-			if editor.active {
-				ch := byte(display[idx] & 0x7F)
-				display[idx] = term.PackCell(ch, .Black, .Yellow)
-			} else {
-				display[idx] = term.PackCell('_', terminal.fg, terminal.bg)
-			}
-			gfx.UploadCells(&gpu, &renderer, display[:])
-			terminal.dirty = false
-		}
-
-		gfx.DrawFrame(&gpu, &renderer)
+	for HandleEvents(&app) {
+		Draw(&app)
+		free_all(context.temp_allocator)
 	}
 }

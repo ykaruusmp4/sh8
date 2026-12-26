@@ -20,7 +20,11 @@ ExecuteCommand :: proc(s: ^Shell, line: string) {
 	case "edit":
 		target := len(parts) > 1 ? parts[1] : "main.wgsl"
 		scn.OpenScn(s.editor, s.screen, s.fs, target)
-	case "runsh", "cat", "rm":
+	case "runsh":
+		target := len(parts) > 1 ? parts[1] : "main.wgsl"
+		s.runRequest = vfs.FindFile(s.fs, target)
+		if s.runRequest == nil do term.PutString(s.screen, "(yellow):file not found\n")
+	case "cat", "rm":
 		term.PutString(s.screen, "(orange):this is a WIP\n")
 	case:
 		term.PutString(s.screen, "(yellow):unknown command: (white):")

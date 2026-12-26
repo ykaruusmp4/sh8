@@ -14,6 +14,7 @@ Shell :: struct {
 	promptX:      int,
 	promptY:      int,
 	promptScroll: int,
+	runRequest:   ^vfs.VirtualFile,
 }
 
 PromptRow :: proc(s: ^Shell) -> int {
@@ -71,4 +72,5 @@ ShellEnter :: proc(s: ^Shell) {
 	cmd := strings.trim_space(string(buf[:n]))
 	if len(cmd) > 0 do ExecuteCommand(s, cmd)
 	if !s.editor.active do PrintPrompt(s)
+	if !s.editor.active && s.runRequest == nil do PrintPrompt(s)
 }
