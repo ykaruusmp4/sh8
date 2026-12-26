@@ -1,6 +1,7 @@
 package main
 
 import "core:mem"
+import "core:strings"
 
 Color :: enum u8 {
 	Black      = 0,
@@ -135,13 +136,27 @@ PutChar :: proc(t: ^Terminal, ch: byte) {
 				for k in 0 ..< tagLen {
 					buf[k] = byte(t.cells[t.cursorY * GridCols + openX + 1 + k] & 0x7F)
 				}
-				if color, ok := ParseColor(string(buf[:tagLen])); ok {
+				tagStr := string(buf[:tagLen])
+				fg, bg := t.fg, t.bg
+				valid := false
+				if slash := strings.index_byte(tagStr, '/'); slash != -1 {
+					if f, okF := ParseColor(tagStr[:slash]); okF {
+						if b, okB := ParseColor(tagStr[slash + 1:]); okB {
+							fg, bg, valid = f, b, true
+						}
+					}
+				} else if f, okF := ParseColor(tagStr); okF {
+					fg, valid = f, true
+				}
+
+				if valid {
 					for x := openX; x < t.cursorX; x += 1 {
 						t.cells[t.cursorY * GridCols + x] = PackCell(' ', t.fg, t.bg)
 					}
 					t.cursorX = openX
 					t.lineLen[t.cursorY] = openX
-					t.fg = color
+					t.fg = fg
+					t.bg = bg
 					t.dirty = true
 					return
 				}
