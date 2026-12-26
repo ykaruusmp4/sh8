@@ -1,5 +1,6 @@
 package gfx
 
+import "../font"
 import "base:runtime"
 import "core:strings"
 import "vendor:wgpu"
@@ -27,19 +28,21 @@ OnScope :: proc "c" (
 CreateDemo :: proc(gpu: ^Gpu, source: string) -> (demo: Renderer, message: string, ok: bool) {
 	wgpu.DevicePushErrorScope(gpu.device, .Validation)
 
-	code := strings.concatenate({Prelude, source}, context.temp_allocator)
+	code := strings.concatenate({Prelude, ExpandStrings(source)}, context.temp_allocator)
 	module := wgpu.DeviceCreateShaderModule(
 		gpu.device,
 		&{nextInChain = &wgpu.ShaderSourceWGSL{sType = .ShaderSourceWGSL, code = code}},
 	)
 	defer wgpu.ShaderModuleRelease(module)
 
-	entry := wgpu.BindGroupLayoutEntry {
-		binding = 0,
-		visibility = {.Fragment},
-		buffer = {type = .Uniform},
+	entries := [2]wgpu.BindGroupLayoutEntry {
+		{binding = 0, visibility = {.Fragment}, buffer = {type = .Uniform}},
+		{binding = 1, visibility = {.Fragment}, buffer = {type = .ReadOnlyStorage}},
 	}
-	layout := wgpu.DeviceCreateBindGroupLayout(gpu.device, &{entryCount = 1, entries = &entry})
+	layout := wgpu.DeviceCreateBindGroupLayout(
+		gpu.device,
+		&{entryCount = 2, entries = raw_data(&entries)},
+	)
 	defer wgpu.BindGroupLayoutRelease(layout)
 	pipelineLayout := wgpu.DeviceCreatePipelineLayout(
 		gpu.device,
@@ -71,14 +74,20 @@ CreateDemo :: proc(gpu: ^Gpu, source: string) -> (demo: Renderer, message: strin
 		gpu.device,
 		&{usage = {.Uniform, .CopyDst}, size = 16},
 	)
-	bind := wgpu.BindGroupEntry {
-		binding = 0,
-		buffer  = demo.cellBuffer,
-		size    = 16,
+	glyphs := font.PackFont()
+	fontBuffer := wgpu.DeviceCreateBuffer(
+		gpu.device,
+		&{usage = {.Storage, .CopyDst}, size = size_of(glyphs)},
+	)
+	defer wgpu.BufferRelease(fontBuffer)
+	wgpu.QueueWriteBuffer(gpu.queue, fontBuffer, 0, &glyphs, size_of(glyphs))
+	binds := [2]wgpu.BindGroupEntry {
+		{binding = 0, buffer = demo.cellBuffer, size = 16},
+		{binding = 1, buffer = fontBuffer, size = size_of(glyphs)},
 	}
 	demo.bindGroup = wgpu.DeviceCreateBindGroup(
 		gpu.device,
-		&{layout = layout, entryCount = 1, entries = &bind},
+		&{layout = layout, entryCount = 2, entries = raw_data(&binds)},
 	)
 
 	result: ScopeResult

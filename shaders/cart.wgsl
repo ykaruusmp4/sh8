@@ -1,5 +1,51 @@
 struct Uniforms { time: f32, size: f32, pad: vec2f }
 @group(0) @binding(0) var<uniform> u: Uniforms;
+@group(0) @binding(1) var<storage, read> font: array<u32, 128>;
+
+struct Str { ch: array<u32, 48>, len: u32 }
+
+var<private> px: vec2i;
+var<private> col: u32;
+var<private> t: f32;
+
+const PAL = array<vec3f, 16>(
+    vec3f(0.071,0.071,0.082), vec3f(0.118,0.133,0.188), vec3f(0.247,0.165,0.278), vec3f(0.145,0.251,0.204),
+    vec3f(0.451,0.278,0.196), vec3f(0.322,0.333,0.380), vec3f(0.651,0.675,0.745), vec3f(0.922,0.910,0.878),
+    vec3f(0.953,0.365,0.424), vec3f(0.961,0.584,0.314), vec3f(0.965,0.808,0.416), vec3f(0.557,0.835,0.525),
+    vec3f(0.455,0.725,0.969), vec3f(0.737,0.576,0.953), vec3f(0.961,0.569,0.769), vec3f(0.969,0.745,0.616));
+const BAYER = array<f32, 16>(0.,8.,2.,10., 12.,4.,14.,6., 3.,11.,1.,9., 15.,7.,13.,5.);
+
+fn cls(c: u32) { col = c; }
+fn pset(x: i32, y: i32, c: u32) {
+    if (px.x == x && px.y == y) { col = c; }
+}
+fn rectfill(x: i32, y: i32, w: i32, h: i32, c: u32) {
+    if (all(px >= vec2i(x, y)) && all(px < vec2i(x + w, y + h))) { col = c; }
+}
+fn circfill(x: i32, y: i32, r: i32, c: u32) {
+    let d = px - vec2i(x, y);
+    if (d.x * d.x + d.y * d.y <= r * r) { col = c; }
+}
+fn chr(code: u32, x: i32, y: i32, c: u32) {
+    let l = px - vec2i(x, y);
+    if (l.x < 0 || l.y < 0 || l.x > 3 || l.y > 5) { return; }
+    if (((font[code & 127u] >> u32(l.y * 4 + l.x)) & 1u) == 1u) { col = c; }
+}
+fn text(s: Str, x: i32, y: i32, c: u32) {
+    if (px.y < y || px.y > y + 5) { return; }
+    var v = s;
+    for (var i = 0u; i < v.len; i++) { chr(v.ch[i], x + i32(i) * 4, y, c); }
+}
+// cor rgb -> indice da paleta, com dither
+fn rgb(color: vec3f) -> u32 {
+    let q = vec2u(px) % vec2u(4u);
+    let c = color + vec3f((BAYER[q.y * 4u + q.x] / 16.0 - 0.5) * 0.25);
+    var best = 0u;
+    for (var i = 1u; i < 16u; i++) {
+        if (distance(c, PAL[i]) < distance(c, PAL[best])) { best = i; }
+    }
+    return best;
+}
 
 @vertex
 fn vsMain(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
@@ -7,23 +53,11 @@ fn vsMain(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
     return vec4f(uv * 2.0 - 1.0, 0.0, 1.0);
 }
 
-const PAL = array<vec3f, 16>(
-    vec3f(0.071,0.071,0.082), vec3f(0.118,0.133,0.188), vec3f(0.247,0.165,0.278), vec3f(0.145,0.251,0.204),
-    vec3f(0.451,0.278,0.196), vec3f(0.322,0.333,0.380), vec3f(0.651,0.675,0.745), vec3f(0.922,0.910,0.878),
-    vec3f(0.953,0.365,0.424), vec3f(0.961,0.584,0.314), vec3f(0.965,0.808,0.416), vec3f(0.557,0.835,0.525),
-    vec3f(0.455,0.725,0.969), vec3f(0.737,0.576,0.953), vec3f(0.961,0.569,0.769), vec3f(0.969,0.745,0.616));
-
-const BAYER = array<f32, 16>(0.,8.,2.,10., 12.,4.,14.,6., 3.,11.,1.,9., 15.,7.,13.,5.);
-
 @fragment
 fn fsMain(@builtin(position) pos: vec4f) -> @location(0) vec4f {
-    let p = floor(pos.xy / 2.0);
-    let q = vec2u(p) % vec2u(4u);
-    let d = (BAYER[q.y * 4u + q.x] / 16.0 - 0.5) * 0.25;
-    let c = draw(p, u.time) + vec3f(d);
-    var best = 0u;
-    for (var i = 1u; i < 16u; i++) {
-        if (distance(c, PAL[i]) < distance(c, PAL[best])) { best = i; }
-    }
-    return vec4f(PAL[best], 1.0);
+    px = vec2i(pos.xy / 2.0);
+    t = u.time;
+    col = 0u;
+    draw();
+    return vec4f(PAL[col & 15u], 1.0);
 }
