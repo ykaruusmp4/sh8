@@ -203,3 +203,7 @@ Backspace :: proc(t: ^Terminal) {
 	}
 	t.dirty = true
 }
+
+GridCols :: 48
+GridRows :: 32
+GridSize :: GridCols * GridRows

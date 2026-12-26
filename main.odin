@@ -1,5 +1,6 @@
 package main
 
+import "gfx"
 import "font"
 import "vfs"
 import "core:fmt"
@@ -19,9 +20,9 @@ main :: proc() {
 	_ = sdl.StartTextInput(window)
 	defer _ = sdl.StopTextInput(window)
 
-	gpu: Gpu
-	InitGpu(&gpu, window)
-	renderer := CreateRenderer(&gpu)
+	gpu: gfx.Gpu
+	gfx.InitGpu(&gpu, window, WindowSize)
+	renderer := gfx.CreateRenderer(&gpu, GridSize)
 
 	term: Terminal
 	InitTerminal(&term)
@@ -74,10 +75,10 @@ main :: proc() {
 			} else {
 				display[idx] = PackCell('_', term.fg, term.bg)
 			}
-			UploadCells(&gpu, &renderer, &display)
+			gfx.UploadCells(&gpu, &renderer, display[:])
 			term.dirty = false
 		}
 
-		DrawFrame(&gpu, &renderer)
+		gfx.DrawFrame(&gpu, &renderer)
 	}
 }

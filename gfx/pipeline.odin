@@ -1,12 +1,9 @@
-package main
+package gfx
 
-import "font"
+import "../font"
 import "vendor:wgpu"
 
-ShaderSource :: #load("shader.wgsl", string)
-GridCols :: 48
-GridRows :: 32
-GridSize :: GridCols * GridRows
+ShaderSource :: #load("../shaders/shader.wgsl", string)
 
 Renderer :: struct {
 	pipeline:   wgpu.RenderPipeline,
@@ -14,7 +11,7 @@ Renderer :: struct {
 	cellBuffer: wgpu.Buffer,
 }
 
-CreateRenderer :: proc(gpu: ^Gpu) -> (renderer: Renderer) {
+CreateRenderer :: proc(gpu: ^Gpu, cellCount: int) -> (renderer: Renderer) {
 	glyphs := font.PackFont()
 	fontBuffer := wgpu.DeviceCreateBuffer(
 		gpu.device,
@@ -23,7 +20,7 @@ CreateRenderer :: proc(gpu: ^Gpu) -> (renderer: Renderer) {
 	wgpu.QueueWriteBuffer(gpu.queue, fontBuffer, 0, &glyphs, size_of(glyphs))
 	renderer.cellBuffer = wgpu.DeviceCreateBuffer(
 		gpu.device,
-		&{usage = {.Storage, .CopyDst}, size = GridSize * size_of(u32)},
+		&{usage = {.Storage, .CopyDst}, size = u64(cellCount * size_of(u32))},
 	)
 
 	shaderModule := wgpu.DeviceCreateShaderModule(
@@ -52,7 +49,7 @@ CreateRenderer :: proc(gpu: ^Gpu) -> (renderer: Renderer) {
 
 	entries := [2]wgpu.BindGroupEntry {
 		{binding = 0, buffer = fontBuffer, size = size_of(glyphs)},
-		{binding = 1, buffer = renderer.cellBuffer, size = GridSize * size_of(u32)},
+		{binding = 1, buffer = renderer.cellBuffer, size = u64(cellCount * size_of(u32))},
 	}
 	renderer.bindGroup = wgpu.DeviceCreateBindGroup(
 		gpu.device,
@@ -65,6 +62,6 @@ CreateRenderer :: proc(gpu: ^Gpu) -> (renderer: Renderer) {
 	return
 }
 
-UploadCells :: proc(gpu: ^Gpu, renderer: ^Renderer, cells: ^[GridSize]u32) {
-	wgpu.QueueWriteBuffer(gpu.queue, renderer.cellBuffer, 0, cells, size_of(cells^))
+UploadCells :: proc(gpu: ^Gpu, renderer: ^Renderer, cells: []u32) {
+	wgpu.QueueWriteBuffer(gpu.queue, renderer.cellBuffer, 0, raw_data(cells), uint(len(cells) * size_of(u32)))
 }
