@@ -54,8 +54,25 @@ ShellEnter :: proc(s: ^Shell) {
 	PrintPrompt(s)
 }
 
-ExecuteCommand :: proc(s: ^Shell, cmd: string) {
-	PutString(s.term, "(yellow):unknown command: (white):")
-	PutString(s.term, cmd)
-	PutChar(s.term, '\n')
+ExecuteCommand :: proc(s: ^Shell, line: string) {
+	parts := strings.fields(line, context.temp_allocator)
+	if len(parts) == 0 do return
+
+	switch parts[0] {
+	case "help":
+		PutString(s.term, "(blue):commands:\n")
+		PutString(s.term, "(white):  help   (dark_gray):- show this list\n")
+		PutString(s.term, "(white):  clear  (dark_gray):- clear screen\n")
+		PutString(s.term, "(white):  ls     (dark_gray):- list files\n")
+		PutString(s.term, "(white):  edit   (dark_gray):- open shader editor\n")
+		PutString(s.term, "(white):  runsh  (dark_gray):- run wgsl shader\n")
+	case "clear":
+		InitTerminal(s.term)
+	case "ls", "edit", "runsh", "cat", "rm":
+		PutString(s.term, "(orange):this is a WIP\n")
+	case:
+		PutString(s.term, "(yellow):unknown command: (white):")
+		PutString(s.term, parts[0])
+		PutChar(s.term, '\n')
+	}
 }
