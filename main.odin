@@ -14,6 +14,8 @@ main :: proc() {
 	window := sdl.CreateWindow("shcon", WindowSize, WindowSize, {})
 	if window == nil do fmt.panicf("window creation failed: %s", sdl.GetError())
 	defer sdl.DestroyWindow(window)
+	_ = sdl.StartTextInput(window)
+	defer _ = sdl.StopTextInput(window)
 
 	gpu: Gpu
 	InitGpu(&gpu, window)
@@ -28,7 +30,19 @@ main :: proc() {
 	for {
 		event: sdl.Event
 		for sdl.PollEvent(&event) {
-			if event.type == .QUIT do return
+			#partial switch event.type {
+			case .QUIT:
+				return
+			case .TEXT_INPUT:
+				PutString(&term, string(event.text.text))
+			case .KEY_DOWN:
+				switch event.key.key {
+				case sdl.K_RETURN, sdl.K_KP_ENTER:
+					NewLine(&term)
+				case sdl.K_BACKSPACE:
+					Backspace(&term)
+				}
+			}
 		}
 
 		if term.dirty {
