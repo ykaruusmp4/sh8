@@ -28,6 +28,14 @@ ScnKeyDown :: proc(ed: ^Scn, key: sdl.Keycode) {
 			InsertByte(ed, '\n')
 		case sdl.K_BACKSPACE:
 			DeleteBack(ed)
+		case sdl.K_LEFT:
+			if CanMoveLeft(ed) do ed.cursor -= 1
+		case sdl.K_RIGHT:
+			if CanMoveRight(ed) do ed.cursor += 1
+		case sdl.K_UP:
+			MoveCursorVert(ed, -1)
+		case sdl.K_DOWN:
+			MoveCursorVert(ed, 1)
 		}
 	case .Command:
 		switch key {
