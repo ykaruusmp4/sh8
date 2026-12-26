@@ -54,5 +54,9 @@ KeyDown :: proc(app: ^App, key: sdl.Keycode) {
 		if app.sh.runRequest != nil do StartRun(app)
 	case sdl.K_BACKSPACE:
 		shell.ShellBackspace(&app.sh)
+	case sdl.K_UP:
+		shell.ShellHistoryMove(&app.sh, -1)
+	case sdl.K_DOWN:
+		shell.ShellHistoryMove(&app.sh, 1)
 	}
 }

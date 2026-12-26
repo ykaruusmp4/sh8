@@ -19,6 +19,12 @@ Shell :: struct {
 	user:         [MaxUser]byte,
 	userLen:      int,
 	awaitingUser: bool,
+	history:      [32][512]byte,
+	historyLen:   [32]int,
+	historyCount: int,
+	historyPos:   int,
+	historyDraft: [512]byte,
+	draftLen:     int,
 }
 
 ShellCwd :: proc(s: ^Shell) -> string {
