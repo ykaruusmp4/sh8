@@ -18,7 +18,7 @@ DrawText :: proc(ed: ^Scn, draw: bool) -> (cursorRow, cursorCol: int) {
 		}
 		y := row - ed.scrollY
 		if draw && y >= 0 && y < ViewRows {
-			ed.screen.cells[y * term.GridCols + col] = term.PackCell(ed.buf[i])
+			ed.screen.cells[y * term.GridCols + col] = term.PackCell(ed.buf[i], ed.colors[i])
 		}
 		col += 1
 		if col >= term.GridCols {
@@ -37,6 +37,7 @@ RenderScn :: proc(ed: ^Scn) {
 	t := ed.screen
 	for &c in t.cells do c = term.PackCell(' ')
 	t.lineLen = {}
+	Highlight(ed.buf[:ed.bufLen], ed.colors[:])
 	DrawText(ed, true)
 
 	statusY := term.GridRows - 1

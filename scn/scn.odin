@@ -24,6 +24,7 @@ Scn :: struct {
 	cmdBuf:   [32]byte,
 	cmdLen:   int,
 	pendingG: bool,
+	colors:   [vfs.MaxFileSize]term.Color,
 }
 
 OpenScn :: proc(ed: ^Scn, screen: ^term.Terminal, fs: ^vfs.VirtualFS, name: string) {
