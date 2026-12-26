@@ -8,7 +8,8 @@ import "term"
 import sdl "vendor:sdl3"
 import "vfs"
 
-WindowSize :: 384
+WindowWidth :: 512
+WindowHeight :: 384
 
 App :: struct {
 	gpu:        gfx.Gpu,
@@ -26,14 +27,14 @@ main :: proc() {
 	if !sdl.Init({.VIDEO}) do fmt.panicf("SDL init failed: %s", sdl.GetError())
 	defer sdl.Quit()
 
-	window := sdl.CreateWindow("shcon", WindowSize, WindowSize, {})
+	window := sdl.CreateWindow("shcon", WindowWidth, WindowHeight, {})
 	if window == nil do fmt.panicf("window creation failed: %s", sdl.GetError())
 	defer sdl.DestroyWindow(window)
 	_ = sdl.StartTextInput(window)
 	defer _ = sdl.StopTextInput(window)
 
 	app: App
-	gfx.InitGpu(&app.gpu, window, WindowSize)
+	gfx.InitGpu(&app.gpu, window, WindowWidth, WindowHeight)
 	app.renderer = gfx.CreateRenderer(&app.gpu, term.GridSize)
 	term.InitTerminal(&app.terminal)
 	app.fs = new(vfs.VirtualFS)

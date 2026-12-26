@@ -37,7 +37,7 @@ OnDevice :: proc "c" (
 	(cast(^Gpu)userData1).device = device
 }
 
-InitGpu :: proc(gpu: ^Gpu, window: ^sdl.Window, size: u32) {
+InitGpu :: proc(gpu: ^Gpu, window: ^sdl.Window, width, height: u32) {
 	gpu.instance = wgpu.CreateInstance(nil)
 	gpu.surface = sdl3glue.GetSurface(gpu.instance, window)
 
@@ -55,8 +55,8 @@ InitGpu :: proc(gpu: ^Gpu, window: ^sdl.Window, size: u32) {
 		device      = gpu.device,
 		format      = .BGRA8Unorm,
 		usage       = {.RenderAttachment},
-		width       = size,
-		height      = size,
+		width       = width,
+		height      = height,
 		presentMode = .Fifo,
 		alphaMode   = .Opaque,
 	}

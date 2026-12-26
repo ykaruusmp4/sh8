@@ -2,7 +2,7 @@ package term
 
 import "core:mem"
 
-GridCols :: 48
+GridCols :: 64
 GridRows :: 32
 GridSize :: GridCols * GridRows
 

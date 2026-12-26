@@ -1,5 +1,5 @@
 @group(0) @binding(0) var<storage, read> font: array<u32, 128>;
-@group(0) @binding(1) var<storage, read> cells: array<u32, 1536>;
+@group(0) @binding(1) var<storage, read> cells: array<u32, 2048>;
 
 const PALETTE = array<vec3f, 16>(
     vec3f(0.071, 0.071, 0.082), // 0: black       (#121215 - fundo carvão suave)
@@ -32,7 +32,7 @@ fn fsMain(@builtin(position) position: vec4f) -> @location(0) vec4f {
     let glyphSize = vec2u(4u, 6u);
     let cell = pixel / glyphSize;
     let local = pixel % glyphSize;
-    let raw = cells[cell.y * 48u + cell.x];
+    let raw = cells[cell.y * 64u + cell.x];
     let code = raw & 0x7Fu;
     let fg = (raw >> 8u) & 0xFu;
     let bg = (raw >> 12u) & 0xFu;
