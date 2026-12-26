@@ -3,6 +3,8 @@ package scn
 import "../term"
 import "../vfs"
 
+Template :: #load("../shaders/template.wgsl", string)
+
 ScnMode :: enum {
 	Normal,
 	Insert,
@@ -40,6 +42,8 @@ OpenScn :: proc(ed: ^Scn, screen: ^term.Terminal, fs: ^vfs.VirtualFS, name: stri
 	if f := vfs.FindFile(fs, string(ed.fileName[:ed.nameLen])); f != nil {
 		ed.bufLen = min(f.size, vfs.MaxFileSize)
 		copy(ed.buf[:], f.data[:ed.bufLen])
+	} else {
+		ed.bufLen = copy(ed.buf[:], Template)
 	}
 	RenderScn(ed)
 }

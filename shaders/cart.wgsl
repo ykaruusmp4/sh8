@@ -4,6 +4,9 @@ struct Uniforms { time: f32, size: f32, pad: vec2f }
 
 struct Str { ch: array<u32, 48>, len: u32 }
 
+const SIZE = vec2i(384, 288);
+const CENTER = vec2i(192, 144);
+
 var<private> px: vec2i;
 var<private> col: u32;
 var<private> t: f32;
@@ -49,6 +52,16 @@ fn text(s: Str, x: i32, y: i32, c: u32) {
     if (px.y < y || px.y > y + 7) { return; }
     var v = s;
     for (var i = 0u; i < v.len; i++) { chr(v.ch[i], x + i32(i) * 6, y, c); }
+}
+
+// x that centers a string on the screen
+fn centerx(s: Str) -> i32 { return CENTER.x - i32(s.len) * 3; }
+fn ctext(s: Str, y: i32, c: u32) { text(s, centerx(s), y, c); }
+// left edge of column i, with the screen split in n columns
+fn column(i: i32, n: i32) -> i32 { return SIZE.x * i / n; }
+// string centered inside column i of n
+fn coltext(s: Str, i: i32, n: i32, y: i32, c: u32) {
+    text(s, column(i, n) + (SIZE.x / n - i32(s.len) * 6) / 2, y, c);
 }
 
 fn rgb(color: vec3f) -> u32 {

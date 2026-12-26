@@ -5,7 +5,7 @@ import "core:strings"
 
 CartDir :: "carts"
 CartExt :: ".sh8"
-CartHeader :: "sh8 1\n__code__\n"
+CartHeader :: "sh8 1\n"
 
 // "foo" -> "foo.sh8"
 CartName :: proc(name: string) -> string {
