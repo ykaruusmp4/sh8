@@ -1,9 +1,0 @@
-sh8 1
-__logic__
-fn background() -> u32 { . . . }
-
-__draw__
-draw {
-  col = background();
-  ctext("NEW CART", CENTER.y - 4, 7u);
-}
